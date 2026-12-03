@@ -3,18 +3,10 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X, LayoutGrid, ShoppingBag, BarChart3, Target, ShieldCheck, BookOpen, User, Utensils } from "lucide-react";
+import { X } from "lucide-react";
+import { MAIN_NAV, MENU_EXTRA } from "@/lib/navigation";
 
-const menuItems = [
-    { icon: LayoutGrid, href: "/", label: "Home" },
-    { icon: ShoppingBag, href: "/verify-receipt", label: "Verify Receipt" },
-    { icon: Utensils, href: "/meal", label: "Analyze Meal" },
-    { icon: Target, href: "/quests", label: "Quests" },
-    { icon: BarChart3, href: "/leaderboard", label: "Leaderboard" },
-    { icon: User, href: "/profile", label: "Profile" },
-    { icon: ShieldCheck, href: "/privacy", label: "Privacy" },
-    { icon: BookOpen, href: "/whitepaper", label: "Whitepaper" },
-];
+const menuItems = [...MAIN_NAV, ...MENU_EXTRA.filter((item) => !MAIN_NAV.some((main) => main.href === item.href))];
 
 interface SideMenuProps {
     isOpen: boolean;
@@ -85,7 +77,7 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
 
                     <div className="p-5 bg-[#00E36E]/5 border border-[#00E36E]/10 rounded-2xl space-y-1">
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#8c9790]/60">Your Status</p>
-                        <p className="font-bold text-[#00E36E] leading-tight">Zero Waste Hero</p>
+                        <p className="font-bold text-[#00E36E] leading-tight">Replate 2.0 · AI Nutrition Coach</p>
                     </div>
                 </div>
             </div>

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Shell from "@/components/Shell";
+import LegacyGate from "@/components/LegacyGate";
 import { Trophy, Medal, Award, Loader2, TrendingUp } from "lucide-react";
 import { useAccount } from "wagmi";
 import { getApiUrl } from "@/lib/api";
@@ -22,7 +23,7 @@ interface LeaderboardEntry {
 let cachedLeaders: LeaderboardEntry[] | null = null;
 let cachedWeekNumber = Math.floor(Date.now() / 604800000);
 
-export default function Leaderboard() {
+function Leaderboard() {
     const isCurrentWeekCached = cachedWeekNumber === Math.floor(Date.now() / 604800000) && cachedLeaders !== null;
     const [leaders, setLeaders] = useState<LeaderboardEntry[]>(isCurrentWeekCached ? cachedLeaders! : []);
     const [isLoading, setIsLoading] = useState(!isCurrentWeekCached);
@@ -187,4 +188,8 @@ export default function Leaderboard() {
             </div>
         </Shell>
     );
+}
+
+export default function Page() {
+    return <LegacyGate><Leaderboard /></LegacyGate>;
 }

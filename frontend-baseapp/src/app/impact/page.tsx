@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Shell from "@/components/Shell";
+import LegacyGate from "@/components/LegacyGate";
 import { Flame, Star, Leaf, Share2, Loader2, Check, Trophy, Receipt, CalendarCheck } from "lucide-react";
 import { useAccount, useReadContract } from "wagmi";
 import { CONTRACT_ADDRESS, REPLATE_QUEST_ABI } from "@/lib/contract";
@@ -27,7 +28,7 @@ interface WeekReport {
     avgNutritionScore: number;
 }
 
-export default function YourImpact() {
+function YourImpact() {
     const { address } = useAccount();
     const { checkIn } = useCheckIn();
     const [isCheckingIn, setIsCheckingIn] = useState(false);
@@ -328,4 +329,8 @@ export default function YourImpact() {
             </div>
         </Shell>
     );
+}
+
+export default function Page() {
+    return <LegacyGate><YourImpact /></LegacyGate>;
 }

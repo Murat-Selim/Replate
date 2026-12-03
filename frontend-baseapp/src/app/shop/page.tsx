@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import Shell from "@/components/Shell";
+import LegacyGate from "@/components/LegacyGate";
 import { Minus, Plus, Sparkles, Camera, Check, Loader2, X, Leaf, Star, Trophy, Image, ChevronDown } from "lucide-react";
 import { useAccount, useConnect, useWalletClient } from "wagmi";
 import { appChain } from "@/lib/network";
@@ -118,7 +119,7 @@ function getIntelligenceTier(receiptCount: number) {
     return { label: "Start your Replate Intelligence", detail: "Verify 1 receipt to unlock your first basic insight." };
 }
 
-export default function SmartShop() {
+function SmartShop() {
     const { address } = useAccount();
     const { connectAsync, connectors } = useConnect();
     const { data: walletClient } = useWalletClient({ chainId: appChain.id });
@@ -1015,4 +1016,8 @@ export default function SmartShop() {
         )}
         </>
     );
+}
+
+export default function Page() {
+    return <LegacyGate><SmartShop /></LegacyGate>;
 }

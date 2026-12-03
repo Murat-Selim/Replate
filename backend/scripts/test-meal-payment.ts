@@ -16,11 +16,14 @@ const originalTransaction = ethers.JsonRpcProvider.prototype.getTransaction;
 const originalReceipt = ethers.JsonRpcProvider.prototype.getTransactionReceipt;
 const originalFetch = globalThis.fetch;
 const rows = new Map<string, any>();
+const history = new Map<string, any>();
 let transaction: { data: string } | null = null;
 let receipt: { status: number; logs: Array<{ address: string; topics: readonly string[]; data: string }> } | null = null;
 let reads = 0;
 Pool.prototype.query = (async (sql: string, values: any[] = []) => {
   if (sql.includes("LIMIT 0")) return { rows: [] };
+  if (sql.includes("INSERT INTO meal_analyses")) { history.set(values[2], { id: String(history.size + 1), wallet: values[0] }); return { rows: [] }; }
+  if (sql.includes("SELECT id FROM meal_analyses")) return { rows: history.has(values[0]) ? [{ id: history.get(values[0]).id }] : [] };
   if (sql.startsWith("SELECT payer_wallet")) return { rows: rows.has(values[0]) ? [rows.get(values[0])] : [] };
   if (sql.includes("INSERT INTO x402_payments")) {
     if (!rows.has(values[4])) rows.set(values[4], { payer_wallet: values[0], resource_id: values[5], source_snapshot: values[6] });
@@ -107,11 +110,16 @@ try {
   const quote = await (await fetch(url + "/payment")).json();
   assert.equal(quote.payment.amount, "10000");
   const unpaid = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "PAYMENT-SIGNATURE": "not-a-transfer" }, body: JSON.stringify({ imageBase64: image }) });
-  assert.equal(unpaid.status, 400);
+  assert.equal(unpaid.status, 402, "No payment and no Plus session");
+  assert.equal((await unpaid.json()).errorCode, "PAYMENT_REQUIRED");
   assert.equal(unpaid.headers.get("payment-required"), null);
   const cached = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
   assert.equal(cached.status, 200);
-  assert.equal((await cached.json()).data.balanceScore, 85);
+  const cachedBody = await cached.json();
+  assert.equal(cachedBody.data.balanceScore, 85);
+  assert.equal(cachedBody.access, "single");
+  assert.equal(cachedBody.mealId, "1", "Paid results are linked to the payer's private history");
+  assert.equal(history.get(`base-transfer:0x${"a".repeat(64)}`).wallet, payer);
   assert.equal(cached.headers.get("cache-control"), "private, no-store");
   console.log("Meal direct payments: exact transfer, photo binding, smart-wallet calldata, replay, retry, concurrent claims and HTTP flow OK");
 } finally {

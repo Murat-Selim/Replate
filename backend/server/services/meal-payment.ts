@@ -96,6 +96,7 @@ export async function runPaidMealAnalysis(
     throw new MealPaymentError("This payment belongs to another wallet or photo", 403, "PAYMENT_ALREADY_USED");
   }
   if (saved.source_snapshot?.state === "completed") return saved.source_snapshot.data as MealAnalysisResult;
+  if (saved.source_snapshot?.state === "deleted") throw new MealPaymentError("You deleted this analysis. The payment cannot be reused for another analysis.", 410, "ANALYSIS_DELETED");
   const claim = randomUUID();
   const claimed = await pool.query(
     `UPDATE x402_payments SET source_snapshot = jsonb_build_object('state','processing','claim',$2::text,'startedAt',NOW())

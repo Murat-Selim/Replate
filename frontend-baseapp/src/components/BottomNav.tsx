@@ -3,15 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, ShoppingBag, Target, User, Utensils } from "lucide-react";
-
-const navItems = [
-    { icon: LayoutGrid, href: "/", label: "Home" },
-    { icon: ShoppingBag, href: "/verify-receipt", label: "Verify Receipt" },
-    { icon: Utensils, href: "/meal", label: "Analyze Meal" },
-    { icon: Target, href: "/quests", label: "Quests" },
-    { icon: User, href: "/profile", label: "Profile" },
-];
+import { PRIMARY_NAV as navItems } from "@/lib/navigation";
 
 export default function BottomNav() {
     const pathname = usePathname();

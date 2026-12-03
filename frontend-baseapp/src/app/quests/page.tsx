@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { Flame, Loader2, Star, Trophy } from "lucide-react";
 import Shell from "@/components/Shell";
+import LegacyGate from "@/components/LegacyGate";
 import { getApiUrl } from "@/lib/api";
 
 interface Quest {
@@ -26,7 +27,7 @@ interface QuestData {
 }
 const questIcons = [Trophy, Flame, Star];
 
-export default function QuestsPage() {
+function QuestsPage() {
   const { address } = useAccount();
   const [data, setData] = useState<QuestData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -145,4 +146,8 @@ function createOfflineQuestData(): QuestData {
 }
 function Panel({ children }: { children: React.ReactNode }) {
   return <div className="rounded-3xl border border-brand-primary/15 bg-[#0c1310] p-12 text-center text-brand-text/60">{children}</div>;
+}
+
+export default function Page() {
+    return <LegacyGate><QuestsPage /></LegacyGate>;
 }
