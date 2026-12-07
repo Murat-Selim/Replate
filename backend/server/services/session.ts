@@ -11,7 +11,9 @@ import { isAllowedFrontendOrigin, runtimeConfig } from "../config.js";
  */
 const NONCE_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const devSecret = randomBytes(32).toString("hex");
+// Development only: stable across `tsx watch` restarts so saved sign-ins survive code reloads.
+// Production refuses to run sign-in without SESSION_SECRET (see secret()).
+const devSecret = createHmac("sha256", "replate-dev-session").update(process.env.DATABASE_URL || "local").digest("hex");
 
 export class SessionError extends Error {
   constructor(message: string, public readonly status = 401, public readonly code = "SESSION_REQUIRED") { super(message); }
@@ -20,7 +22,7 @@ export class SessionError extends Error {
 function secret(): string {
   if (runtimeConfig.sessionSecret) return runtimeConfig.sessionSecret;
   if (runtimeConfig.isProduction) throw new SessionError("Sign-in is not configured", 503, "SESSION_UNAVAILABLE");
-  return devSecret; // Development only: sessions end when the process restarts.
+  return devSecret;
 }
 
 const mac = (value: string) => createHmac("sha256", secret()).update(value).digest("hex");

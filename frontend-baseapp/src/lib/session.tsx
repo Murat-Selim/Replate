@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConnection, useWalletClient } from "wagmi";
 import { createSiweMessage } from "viem/siwe";
 import { getApiUrl } from "@/lib/api";
@@ -14,6 +14,8 @@ type SessionState = {
     address: string | null;
     token: string | null;
     signingIn: boolean;
+    /** Why the last sign-in failed or the session ended; shown next to the sign-in button. */
+    error: string | null;
     signIn: () => Promise<string>;
     signOut: () => void;
     authFetch: (path: string, init?: RequestInit) => Promise<Response>;
@@ -36,6 +38,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: walletClient } = useWalletClient({ chainId: appChain.id });
     const [token, setToken] = useState<string | null>(null);
     const [signingIn, setSigningIn] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    // One sign-in at a time: parallel requests wait for the same signature instead of opening new prompts.
+    const pending = useRef<Promise<string> | null>(null);
 
     useEffect(() => {
         // Restores the saved session whenever the connected wallet changes.
@@ -47,25 +52,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!walletClient?.account || !address) throw new Error("Connect a Base wallet first.");
         const existing = readStored(address);
         if (existing) { setToken(existing); return existing; }
-        setSigningIn(true);
-        try {
-            const nonceResponse = await fetch(getApiUrl("/api/auth/nonce"), { signal: AbortSignal.timeout(15000) });
-            const nonceBody = await nonceResponse.json().catch(() => ({}));
-            if (!nonceResponse.ok || !nonceBody.nonce) throw new Error(nonceBody.error || "Sign-in is unavailable right now.");
-            const message = createSiweMessage({
-                address: walletClient.account.address, chainId: appChain.id, domain: window.location.host, nonce: nonceBody.nonce,
-                uri: window.location.origin, version: "1", statement: "Sign in to Replate to access your private meal history and AI coach. This does not send a transaction or cost anything.",
-            });
-            const signature = await walletClient.signMessage({ account: walletClient.account, message });
-            const response = await fetch(getApiUrl("/api/auth/verify"), {
-                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, signature }), signal: AbortSignal.timeout(30000),
-            });
-            const body = await response.json().catch(() => ({}));
-            if (!response.ok || !body.token) throw new Error(body.error || "Sign-in failed.");
-            try { window.localStorage.setItem(storageKey(address), JSON.stringify({ token: body.token, expiresAt: body.expiresAt })); } catch { /* Keep it in memory. */ }
-            setToken(body.token);
-            return body.token as string;
-        } finally { setSigningIn(false); }
+        if (pending.current) return pending.current;
+        const account = walletClient.account;
+        const run = (async () => {
+            setSigningIn(true);
+            setError(null);
+            try {
+                const nonceResponse = await fetch(getApiUrl("/api/auth/nonce"), { signal: AbortSignal.timeout(15000) });
+                const nonceBody = await nonceResponse.json().catch(() => ({}));
+                if (!nonceResponse.ok || !nonceBody.nonce) throw new Error(nonceBody.error || "Sign-in is unavailable right now.");
+                const message = createSiweMessage({
+                    address: account.address, chainId: appChain.id, domain: window.location.host, nonce: nonceBody.nonce,
+                    uri: window.location.origin, version: "1", statement: "Sign in to Replate to access your private meal history and AI coach. This does not send a transaction or cost anything.",
+                });
+                const signature = await walletClient.signMessage({ account, message });
+                const response = await fetch(getApiUrl("/api/auth/verify"), {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, signature }), signal: AbortSignal.timeout(30000),
+                });
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok || !body.token) throw new Error(body.error || "Sign-in failed.");
+                try { window.localStorage.setItem(storageKey(address), JSON.stringify({ token: body.token, expiresAt: body.expiresAt })); } catch { /* Keep it in memory. */ }
+                setToken(body.token);
+                return body.token as string;
+            } catch (err) {
+                const text = err instanceof Error ? err.message : "Sign-in failed.";
+                setError(/reject|denied|cancel/i.test(text) ? "Signature request was cancelled." : text);
+                throw err;
+            } finally {
+                setSigningIn(false);
+                pending.current = null;
+            }
+        })();
+        pending.current = run;
+        return run;
     }, [address, walletClient]);
 
     const signOut = useCallback(() => {
@@ -79,11 +98,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             ...init,
             headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers, Authorization: `Bearer ${current}` },
         });
-        if (response.status === 401) signOut();
+        if (response.status === 401) {
+            signOut();
+            setError("Your sign-in expired or was not accepted. Please sign in again.");
+        }
         return response;
     }, [token, signIn, signOut]);
 
-    const value = useMemo(() => ({ address: address ?? null, token, signingIn, signIn, signOut, authFetch }), [address, token, signingIn, signIn, signOut, authFetch]);
+    const value = useMemo(() => ({ address: address ?? null, token, signingIn, error, signIn, signOut, authFetch }), [address, token, signingIn, error, signIn, signOut, authFetch]);
     return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
