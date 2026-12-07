@@ -8,7 +8,7 @@ import Shell from "@/components/Shell";
 import AccountGate from "@/components/AccountGate";
 import { askCoach, clearCoachHistory, getCoachHistory, getProfile, type CoachMessage } from "@/lib/nutrition";
 import { useSession } from "@/lib/session";
-import { useBilling } from "@/lib/useBilling";
+import { useUsage } from "@/lib/useUsage";
 
 const STARTERS = ["How can I make my lunches more balanced?", "What is a quick high-protein breakfast?", "I snack a lot in the evening. Any ideas?", "How do I eat more vegetables without much cooking?"];
 
@@ -16,7 +16,7 @@ function Coach() {
     const params = useSearchParams();
     const mealId = params.get("meal");
     const { authFetch } = useSession();
-    const { status, refresh } = useBilling();
+    const { status, refresh } = useUsage();
     const [messages, setMessages] = useState<CoachMessage[]>([]);
     const [stored, setStored] = useState(false);
     const [input, setInput] = useState("");
@@ -105,7 +105,7 @@ export default function CoachPage() {
                     <h1 className="text-3xl font-black text-white sm:text-4xl">Ask your nutrition coach.</h1>
                     <p className="text-[#8c9790]">Answers use your goals, preferences, allergies and saved meals. Set them in <Link href="/settings" className="font-bold text-[#00E36E] underline">Settings</Link>.</p>
                 </div>
-                <AccountGate requirePlus feature="The AI Coach">
+                <AccountGate feature="The AI Coach">
                     <Suspense fallback={<Loader2 className="mx-auto animate-spin text-[#00E36E]" />}><Coach /></Suspense>
                 </AccountGate>
             </div>

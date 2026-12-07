@@ -4,7 +4,6 @@ import { processOCR, assertUsableOCR, OCRError } from "../services/ocr.js";
 import { ClassificationResult } from "../services/classifier.js";
 import { submitReceiptToContract, calculateScores } from "../services/contract.js";
 import { createLegacyReceiptHash, createReceiptHash, isReceiptHashUsed } from "../services/receipt-hash.js";
-import { clearLeaderboardCache } from "./leaderboard.js";
 import { assertCompleteReceipt, ReceiptDateError, ReceiptQualityError, assertRecentReceiptDate, findReceiptDate } from "../services/receipt-date.js";
 import { assertDatabaseConfigured, getDatabasePool } from "../db.js";
 import { assertReliableReceiptAnalysis, ReceiptAnalysisError, type ReceiptAnalysis } from "../services/receipt-analysis.js";
@@ -331,9 +330,6 @@ router.post("/", async (req: Request, res: Response) => {
       householdSize,
       daysCovered: targetDaysCovered,
     });
-
-    // Clear leaderboard cache to reflect new points immediately
-    clearLeaderboardCache();
 
     const response: VerifyReceiptResponse = {
       success: true,

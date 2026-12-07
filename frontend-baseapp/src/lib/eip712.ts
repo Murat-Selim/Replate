@@ -12,14 +12,6 @@ export const EIP712_DOMAIN = {
 } as const;
 
 // ─── EIP-712 Types ───────────────────────────────────────────────────
-export const CHECK_IN_TYPES = {
-  CheckIn: [
-    { name: 'user', type: 'address' },
-    { name: 'nonce', type: 'uint256' },
-    { name: 'deadline', type: 'uint256' },
-  ],
-} as const;
-
 export const RECEIPT_TYPES = {
   SubmitReceipt: [
     { name: 'user', type: 'address' },
@@ -45,14 +37,6 @@ export function createDeadline(minutesFromNow = 5): bigint {
 }
 
 // ─── Message Builders ────────────────────────────────────────────────
-
-export function buildCheckInMessage(user: `0x${string}`, nonce: bigint, deadline: bigint) {
-  return {
-    user,
-    nonce,
-    deadline,
-  };
-}
 
 export interface ReceiptData {
   receiptHash: `0x${string}`;

@@ -4,24 +4,23 @@ Payments on Base (USDC), personal wellness data offchain (PostgreSQL). Plan: `co
 
 ## Setup
 
-1. `npm run db:migrate` (adds `009_nutrition_coach.sql`).
+1. `npm run db:migrate` (adds `009_nutrition_coach.sql` and `010_remove_subscriptions.sql`).
 2. Set `SESSION_SECRET` (32+ random characters). Without it, production sign-in answers 503; development uses a per-process secret.
-3. Optional limits: `PLUS_ANALYSIS_LIMIT` (150 / 30 days), `PLUS_MEAL_PLAN_LIMIT` (20 / 30 days), `PLUS_COACH_DAILY_LIMIT` (30 / day).
+3. Optional fair-use limits per wallet: `COACH_DAILY_LIMIT` (30 / day), `MEAL_PLAN_LIMIT` (20 / rolling 30 days).
 4. `OCR_API_KEY` powers both meal photos and the text coach (same Doubleword model).
-5. Frontend: legacy receipt/quest/leaderboard pages are hidden unless `NEXT_PUBLIC_ENABLE_LEGACY_FEATURES=true`. Their APIs and the contract are unchanged.
+5. Frontend (Base App and Farcaster): receipt pages are paused unless `NEXT_PUBLIC_ENABLE_LEGACY_FEATURES=true`; the receipt APIs and the contract are unchanged. Quest, leaderboard, check-in and product-barcode pages and APIs are removed.
 
 ## Access model
 
 | Access | How | Verified by |
 |---|---|---|
 | Pay-per-meal | 0.01 USDC transfer bound to the photo hash (see `MEAL_PAYMENTS.md`) | Chain receipt + calldata commitment; no sign-in needed |
-| Replate Plus | 4.99 USDC transfer from the signed-in wallet, 30 days, manual renewal | Chain receipt; `subscriptions` row per payment |
 | Private data | SIWE sign-in → Bearer session token (7 days) | Server nonce (10 min), Base chain id, own frontend URI, EOA / ERC-1271 / ERC-6492 signature |
 
-- A client-sent `paid=true` is never trusted. Every payment is read from Base and recorded once in `x402_payments` (`base-transfer:<txHash>`); `resource_type` separates `meal_analysis` from `plus_subscription`, so one payment can never serve both.
-- Buying Plus while active adds a period that starts when the current one ends. Nothing renews automatically.
-- Plus analysis: the first request for a photo in a period uses one allowance; the same photo again (retry, failure, double click) never uses another. At the limit the API answers 429 `PLUS_LIMIT_REACHED`; nothing is charged.
-- Coach messages and meal plans that fail at the model are refunded to the allowance.
+- There is no subscription. Meal analysis is pay-per-meal; the AI coach, meal plans and weekly progress are free for any signed-in wallet within the fair-use limits above.
+- A client-sent `paid=true` is never trusted. Every payment is read from Base and recorded once in `x402_payments` (`base-transfer:<txHash>`).
+- Coach messages that fail at the model are not counted against the daily limit. At a limit the API answers 429 (`COACH_LIMIT_REACHED` / `PLAN_LIMIT_REACHED`).
+- Migration 010 drops the old `subscriptions` table; Plus payments remain in `x402_payments`.
 
 ## Endpoints
 
@@ -29,12 +28,10 @@ Payments on Base (USDC), personal wellness data offchain (PostgreSQL). Plan: `co
 GET  /api/auth/nonce                     → { nonce, expiresAt }
 POST /api/auth/verify    {message, signature} → { token, wallet, expiresAt }
 
-GET  /api/billing/quote                  → single + plus prices, recipient, limits
-GET  /api/billing/status         (auth)  → plan free|plus, current period, usage, paidThrough
-POST /api/billing/subscription   (auth)  {txHash} → activates/extends Plus (409 PAYMENT_PENDING → retry)
+GET  /api/usage                  (auth)  → coach messages today, meal plans in the last 30 days, limits
 
 POST /api/meals/analyze                  {imageBase64, note?, txHash?, payerAddress?}
-                                         txHash → pay-per-meal; no txHash + Plus session → Plus
+                                         txHash required (402 PAYMENT_REQUIRED without it)
                                          → { data, mealId, highlights, access }   (202 → retry same request)
 POST /api/analyze-meal                   same handler (kept for existing clients)
 GET  /api/meals?saved=true       (auth)  private history
@@ -45,11 +42,11 @@ DELETE /api/meals/:id            (auth)  wipes result and the copy kept with the
 GET|PUT /api/profile             (auth)  goal, dietaryPreferences, allergies, notes, storeCoachHistory (opt-in)
 DELETE /api/profile/data         (auth)  deletes all meals, conversations, plans and preferences
 
-POST /api/coach/message          (Plus)  {message, mealId?, history?} → { reply, stored, disclaimer }
+POST /api/coach/message          (auth)  {message, mealId?, history?} → { reply, stored, disclaimer }
 GET|DELETE /api/coach/messages   (auth)
-POST /api/meal-plans/generate    (Plus)  {focus?} → 7-day plan, shopping list, tips
+POST /api/meal-plans/generate    (auth)  {focus?} → 7-day plan, shopping list, tips
 GET  /api/meal-plans/latest      (auth)
-GET  /api/progress/weekly        (Plus)  saved meals: last 7 days vs previous 7, one focus
+GET  /api/progress/weekly        (auth)  saved meals: last 7 days vs previous 7, one focus
 ```
 
 ## AI safety
@@ -63,9 +60,9 @@ GET  /api/progress/weekly        (Plus)  saved meals: last 7 days vs previous 7,
 ## Tests
 
 ```text
-npm run test:nutrition   # sign-in, Plus payment checks, allowance idempotency, corrections, safety, plan parsing
+npm run test:nutrition   # sign-in, corrections, safety, plan parsing
 npm run test:meal        # scoring
 npx tsx scripts/test-meal-payment.ts
 ```
 
-These are offline tests (mocked database and chain). Run the migration and one real Plus purchase on a staging database before launch.
+These are offline tests (mocked database and chain). Run the migration and one real pay-per-meal analysis on a staging database before launch.

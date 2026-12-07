@@ -110,7 +110,7 @@ try {
   const quote = await (await fetch(url + "/payment")).json();
   assert.equal(quote.payment.amount, "10000");
   const unpaid = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "PAYMENT-SIGNATURE": "not-a-transfer" }, body: JSON.stringify({ imageBase64: image }) });
-  assert.equal(unpaid.status, 402, "No payment and no Plus session");
+  assert.equal(unpaid.status, 402, "No payment");
   assert.equal((await unpaid.json()).errorCode, "PAYMENT_REQUIRED");
   assert.equal(unpaid.headers.get("payment-required"), null);
   const cached = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });

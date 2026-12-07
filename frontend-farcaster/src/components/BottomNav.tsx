@@ -3,21 +3,13 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Circle, Target, User, Utensils } from "lucide-react";
-
-const navItems = [
-    { icon: Home, href: "/", label: "Home" },
-    { icon: Circle, href: "/verify-receipt", label: "Verify Receipt" },
-    { icon: Utensils, href: "/meal", label: "Analyze Meal" },
-    { icon: Target, href: "/quests", label: "Quests" },
-    { icon: User, href: "/profile", label: "Profile" },
-];
+import { PRIMARY_NAV as navItems } from "@/lib/navigation";
 
 export default function BottomNav() {
     const pathname = usePathname();
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#0B1114]/80 backdrop-blur-lg border-t border-[#22D97A]/10 px-6 py-4 pb-8">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#0B1114]/80 backdrop-blur-lg border-t border-[#22D97A]/10 px-3 py-4 pb-8">
             <div className="flex items-center justify-between max-w-lg mx-auto">
                 {navItems.map((item) => {
                     const isActive = pathname === item.href;
@@ -26,7 +18,7 @@ export default function BottomNav() {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`flex flex-col items-center gap-1.5 transition-all w-20 ${isActive
+                            className={`flex flex-col items-center gap-1.5 transition-all w-16 ${isActive
                                     ? "text-brand-primary scale-105"
                                     : "text-[#A6B0B5] hover:text-white"
                                 }`}

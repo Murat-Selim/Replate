@@ -7,7 +7,7 @@ import { getApiUrl } from "@/lib/api";
 import { appChain } from "@/lib/network";
 
 /**
- * Wallet sign-in for private Replate data (meal history, coach, Plus). Signing costs nothing and moves no funds.
+ * Wallet sign-in for private Replate data (meal history, coach, meal plans). Signing costs nothing and moves no funds.
  * The session token is kept per wallet in localStorage and sent as a Bearer token.
  */
 type SessionState = {

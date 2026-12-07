@@ -8,7 +8,6 @@ const isProduction = process.env.NODE_ENV === "production";
 export const INTELLIGENCE_PRICING = {
   advancedReceipt: { usd: "0.10", atomic: "100000" },
   mealAnalysis: { usd: "0.01", atomic: "10000" },
-  plusMembership: { usd: "4.99", atomic: "4990000" },
   marketStatistics: { usd: "0.01", atomic: "10000" },
   basket: { usd: "0.04", atomic: "40000" },
   productPrice: { usd: "0.03", atomic: "30000" },
@@ -25,12 +24,11 @@ const positiveInt = (value: string | undefined, fallback: number) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-/** Replate Plus: manual 30-day renewal. The limits are starting values to revisit after cost tests. */
-export const PLUS_PLAN = {
-  periodDays: 30,
-  analysisLimit: positiveInt(process.env.PLUS_ANALYSIS_LIMIT, 150),
-  mealPlanLimit: positiveInt(process.env.PLUS_MEAL_PLAN_LIMIT, 20),
-  coachDailyLimit: positiveInt(process.env.PLUS_COACH_DAILY_LIMIT, 30),
+/** Fair-use limits for signed-in wallets (AI coach and meal plans). Starting values to revisit after cost tests. */
+export const USAGE_LIMITS = {
+  coachDailyLimit: positiveInt(process.env.COACH_DAILY_LIMIT, 30),
+  mealPlanLimit: positiveInt(process.env.MEAL_PLAN_LIMIT, 20),
+  mealPlanPeriodDays: 30,
 } as const;
 
 export const runtimeConfig = {
@@ -50,7 +48,6 @@ export const runtimeConfig = {
   builderCode: (process.env.BUILDER_CODE || "bc_7to91eav").trim(),
   builderCodeSuffix: (process.env.BUILDER_CODE_SUFFIX || "62635f37746f39316561760b0080218021802180218021802180218021").trim().replace(/^0x/, ""),
   validatorPrivateKey: (process.env.VALIDATOR_PRIVATE_KEY || process.env.PRIVATE_KEY || "").trim(),
-  cronSecret: (process.env.CRON_SECRET || "").trim(),
   sessionSecret: (process.env.SESSION_SECRET || "").trim(),
   allowMockContract: !isProduction && process.env.USE_MOCK_CONTRACT === "true",
 };

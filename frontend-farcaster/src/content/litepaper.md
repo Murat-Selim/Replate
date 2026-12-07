@@ -38,18 +38,6 @@ PostgreSQL acts as the intelligence and historical data layer, while Base remain
 
 ---
 
-## Premium Consumer Model
-
-Replate may offer individual advanced reports through x402-compatible USDC payments.
-
-A planned premium membership, **Replate Intelligence+**, may be offered for:
-
-**5 USDC · 30 days**
-
-Potential benefits include advanced receipt analysis, personalized recommendations, 30 / 60 / 90-day trends, advanced weekly reports, premium quests, early feature access, premium profile benefits, and a proposed **1.5x RP** on eligible verified activity.
-
----
-
 ## x402 and AI Infrastructure
 
 The same Replate Intelligence engine can later serve AI agents, Web3 applications, and developers.
@@ -69,11 +57,11 @@ Potential services include Basket Intelligence, Nutrition Intelligence, Behavior
 
 Replate is designed as a three-sided ecosystem.
 
-**Users** contribute verified real-world activity and receive health feedback, progress, optional premium intelligence, and potential rewards.
+**Users** contribute verified real-world activity and receive health feedback, progress, optional paid analysis, and potential rewards.
 
 **AI and Web3 applications** gain access to structured real-world intelligence through pay-per-use services.
 
-**Replate** can generate revenue through Intelligence+ memberships, pay-per-use advanced analysis, x402 B2B APIs, MCP / AI agent usage, sponsored programs, and premium ecosystem features.
+**Replate** can generate revenue through pay-per-use analysis, x402 B2B APIs, MCP / AI agent usage, and sponsored programs.
 
 Part of future infrastructure revenue may support recurring weekly or seasonal user reward pools.
 
@@ -86,7 +74,7 @@ Replate plans to explore a limited Founder NFT collection:
 **444 Founder NFTs  
 5 USDC mint price**
 
-Potential utility includes permanent Founder status, Founder badge, early access, Founder-only quests, selected seasonal privileges, community benefits, and possible Intelligence+ perks.
+Potential utility includes permanent Founder status, Founder badge, early access, Founder-only quests, selected seasonal privileges, and community benefits.
 
 Founder NFTs are intended primarily as membership and utility assets, not guaranteed revenue-sharing products.
 
@@ -98,7 +86,7 @@ Founder NFTs are intended primarily as membership and utility assets, not guaran
 → More Verified Receipts  
 → Better Behavioral History  
 → Better Replate Intelligence  
-→ More Premium and AI Usage  
+→ More Pay-per-use and AI Usage  
 → More x402 Revenue  
 → Larger Ecosystem Rewards  
 → More Users**

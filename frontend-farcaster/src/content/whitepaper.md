@@ -143,28 +143,10 @@ Longer historical trends, MCP tools, and permissioned intelligence remain planne
 
 ---
 
-## 9. Premium consumer model
-**Partially live**
+## 9. Consumer pricing
+**Live**
 
-The basic Replate experience is intended to remain accessible without charging for every receipt.
-
-Replate may also introduce **Replate Intelligence+**:
-
-**5 USDC · 30 days**
-
-Potential benefits include:
-
-- advanced receipt analysis
-- personalized recommendations
-- historical trends
-- advanced weekly reports
-- premium profile status
-- premium quests
-- early feature access
-- selected seasonal benefits
-- proposed **1.5x RP multiplier** on eligible verified activity
-
-Subscription status would be managed by Replate while x402 acts as the payment rail.
+Replate has no subscription. Meal photo analysis is paid per use (0.01 USDC on Base), and the AI coach, meal plans and weekly progress are free for signed-in wallets within fair-use limits. Advanced receipt reports remain individual x402 payments.
 
 ---
 
@@ -207,7 +189,6 @@ Potential utility includes:
 - Founder-only quests
 - selected seasonal benefits
 - community privileges
-- possible Intelligence+ benefits
 
 Founder NFTs are intended as utility and membership assets rather than guaranteed revenue-sharing products.
 
@@ -226,7 +207,6 @@ Near-term priorities include:
 - stronger product normalization
 - OCR and classification confidence
 - duplicate and fraud detection
-- Intelligence+ membership
 - longer-term historical behavioral tracking
 - expanded trend and aggregate intelligence products
 - B2B Intelligence APIs
@@ -338,12 +318,10 @@ External applications may pay for structured basket intelligence, nutrition sign
 
 Potential revenue sources include:
 
-- Intelligence+ subscriptions
-- pay-per-use premium analysis
+- pay-per-use analysis
 - x402 B2B APIs
 - MCP / AI agent usage
 - sponsored programs
-- selected premium features
 
 A portion of future infrastructure revenue may support ecosystem growth and recurring reward pools.
 
@@ -362,7 +340,7 @@ AI companies will only pay for Replate services if the intelligence provides mea
 
 x402 enables payment but does not create demand by itself.
 
-Privacy, user consent, data licensing, subscriptions, NFTs, rewards, sponsored campaigns, and future token plans require appropriate legal and compliance review before expansion.
+Privacy, user consent, data licensing, NFTs, rewards, sponsored campaigns, and future token plans require appropriate legal and compliance review before expansion.
 
 ---
 
@@ -382,7 +360,7 @@ Its long-term evolution is:
 → MCP Agent Infrastructure  
 → Real-World Intelligence Network**
 
-The goal is to create a system where users understand and verify their progress, premium users receive deeper intelligence, AI systems gain access to useful privacy-conscious behavioral signals, and Replate generates sustainable infrastructure revenue.
+The goal is to create a system where users understand and verify their progress, AI systems gain access to useful privacy-conscious behavioral signals, and Replate generates sustainable infrastructure revenue.
 
 ### Real behavior. Verified intelligence. Machine-to-machine commerce.
 

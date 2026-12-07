@@ -2,9 +2,7 @@ import { Router, Request, Response } from "express";
 import {
   getUserNonce,
   getReceiptValidatorSignature,
-  submitCheckInWithSig,
 } from "../services/contract.js";
-import { clearLeaderboardCache } from "./leaderboard.js";
 import { createPublicClient, http } from "viem";
 import { base } from "viem/chains";
 import { BASE_MAINNET_CHAIN_ID, CONTRACT_ADDRESS } from "../../src/lib/network.js";
@@ -25,14 +23,6 @@ const EIP712_DOMAIN = {
 };
 
 // ─── EIP-712 Types ───────────────────────────────────────────────────
-const CHECK_IN_TYPES = {
-  CheckIn: [
-    { name: "user", type: "address" },
-    { name: "nonce", type: "uint256" },
-    { name: "deadline", type: "uint256" },
-  ],
-} as const;
-
 const RECEIPT_TYPES = {
   SubmitReceipt: [
     { name: "user", type: "address" },
@@ -63,82 +53,6 @@ router.get("/nonce/:address", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("❌ Nonce fetch failed:", error);
     res.status(500).json({
-      error: error instanceof Error ? error.message : "Internal server error",
-    });
-  }
-});
-
-// ─── POST /api/meta/checkin-sig ──────────────────────────────────────
-router.post("/checkin-sig", async (req: Request, res: Response) => {
-  try {
-    const { userAddress, nonce, deadline, signature } = req.body;
-
-    // Validation
-    if (!userAddress || !/^0x[a-fA-F0-9]{40}$/.test(userAddress)) {
-      res.status(400).json({ error: "Valid user address is required" });
-      return;
-    }
-    if (nonce === undefined || nonce === null) {
-      res.status(400).json({ error: "Nonce is required" });
-      return;
-    }
-    if (!deadline) {
-      res.status(400).json({ error: "Deadline is required" });
-      return;
-    }
-    if (!signature) {
-      res.status(400).json({ error: "Signature is required" });
-      return;
-    }
-
-    // Check deadline hasn't passed
-    const now = Math.floor(Date.now() / 1000);
-    if (deadline <= now) {
-      res.status(400).json({ error: "Signature deadline has passed" });
-      return;
-    }
-
-    // Verify signature off-chain first (saves gas on invalid sigs)
-    const isValid = await signatureClient.verifyTypedData({
-      address: userAddress as `0x${string}`,
-      domain: EIP712_DOMAIN,
-      types: CHECK_IN_TYPES,
-      primaryType: "CheckIn",
-      message: {
-        user: userAddress as `0x${string}`,
-        nonce: BigInt(nonce),
-        deadline: BigInt(deadline),
-      },
-      signature: signature as `0x${string}`,
-    });
-
-    if (!isValid) {
-      res.status(400).json({ error: "Invalid signature" });
-      return;
-    }
-
-    console.log(`📍 Processing EIP-712 check-in for ${userAddress}...`);
-
-    const result = await submitCheckInWithSig(
-      userAddress,
-      Number(deadline),
-      signature
-    );
-
-    // Refresh leaderboard
-    clearLeaderboardCache();
-
-    res.json({
-      success: true,
-      data: {
-        pointsEarned: result.pointsEarned,
-        txHash: result.txHash,
-      },
-    });
-  } catch (error) {
-    console.error("❌ CheckIn with sig failed:", error);
-    res.status(500).json({
-      success: false,
       error: error instanceof Error ? error.message : "Internal server error",
     });
   }

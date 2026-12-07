@@ -1,29 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Crown, Lock, MessageCircle, ShieldCheck, Sparkles, TrendingUp, Utensils, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, Lock, MessageCircle, ShieldCheck, Sparkles, TrendingUp, Utensils, Wallet } from "lucide-react";
 import Shell from "@/components/Shell";
-import { MEAL_PRICE, PLUS_PRICE } from "@/lib/nutrition";
-import { useSession } from "@/lib/session";
-import { formatDate, useBilling } from "@/lib/useBilling";
+import { MEAL_PRICE } from "@/lib/nutrition";
 
 const flow = ["Analyze Meal", "Understand", "Ask AI Coach", "Plan Next Meal", "Track Progress"];
 
 const principles = [
-    { icon: Wallet, title: "Payments on Base", text: "Pay per meal or for 30 days of Plus with USDC on Base. Every payment is one you approve in your wallet." },
+    { icon: Wallet, title: "Payments on Base", text: "Pay per meal analysis with USDC on Base. Every payment is one you approve in your wallet." },
     { icon: Lock, title: "Your data stays offchain", text: "Meal photos, history and coach conversations never go onchain. Delete them any time in Settings." },
     { icon: ShieldCheck, title: "Honest estimates", text: "Photo analysis is an estimate, not an exact calorie count or medical advice. You can correct what we detect." },
 ];
 
 export default function Home() {
-    const { token } = useSession();
-    const { status, isPlus } = useBilling();
-
     const actions = [
-        { href: "/meal", icon: Utensils, title: "Analyze Meal", badge: isPlus ? "Included with Plus" : `${MEAL_PRICE} USDC`, text: "Upload a meal photo for an estimated balance, what went well and one next improvement." },
-        { href: "/coach", icon: MessageCircle, title: "Ask AI Coach", badge: "Plus", text: "Ask about a meal, a craving or your goals. Practical answers that respect your preferences and allergies." },
-        { href: "/meal-plan", icon: CalendarDays, title: "My Meal Plan", badge: "Plus", text: "A realistic 7-day plan built from your recent meals, with a shopping list." },
-        { href: "/progress", icon: TrendingUp, title: "Weekly Progress", badge: "Plus", text: "See your week: average balance, plant variety and the one focus for next week." },
+        { href: "/meal", icon: Utensils, title: "Analyze Meal", badge: `${MEAL_PRICE} USDC`, text: "Upload a meal photo for an estimated balance, what went well and one next improvement." },
+        { href: "/coach", icon: MessageCircle, title: "Ask AI Coach", badge: "Free", text: "Ask about a meal, a craving or your goals. Practical answers that respect your preferences and allergies." },
+        { href: "/meal-plan", icon: CalendarDays, title: "My Meal Plan", badge: "Free", text: "A realistic 7-day plan built from your recent meals, with a shopping list." },
+        { href: "/progress", icon: TrendingUp, title: "Weekly Progress", badge: "Free", text: "See your week: average balance, plant variety and the one focus for next week." },
     ];
 
     return (
@@ -31,18 +26,11 @@ export default function Home() {
             <div className="space-y-12 pb-10">
                 <section className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-8">
                     <div className="space-y-6 animate-fade-in-up">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#00E36E]">Replate 2.0</p>
-                            <Link href="/plus" className="inline-flex items-center gap-1.5 rounded-full border border-[#00E36E]/25 bg-[#00E36E]/5 px-3 py-1 text-xs font-black text-[#00E36E]">
-                                <Crown size={13} />
-                                {!token ? "Free" : isPlus && status?.subscription ? `Plus active until ${formatDate(status.paidThrough ?? status.subscription.endsAt)}` : "Free"}
-                            </Link>
-                        </div>
+                        <p className="text-xs font-black uppercase tracking-[0.25em] text-[#00E36E]">Replate 2.0</p>
                         <h1 className="max-w-3xl text-5xl font-black leading-[1.03] tracking-tight text-white sm:text-6xl">Your personal AI nutrition coach.</h1>
-                        <p className="max-w-xl text-lg leading-8 text-[#8c9790]">Analyze a meal for {MEAL_PRICE} USDC, or unlock ongoing coaching, meal plans and weekly progress with Replate Plus. Payments on Base, personal wellness data offchain.</p>
+                        <p className="max-w-xl text-lg leading-8 text-[#8c9790]">Analyze a meal for {MEAL_PRICE} USDC. The AI Coach, meal plans and weekly progress are free once you sign in with your wallet. Payments on Base, personal wellness data offchain.</p>
                         <div className="flex flex-col gap-3 sm:flex-row">
-                            <Link href="/meal" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#00E36E] px-6 py-4 text-base font-black text-[#050806] shadow-[0_0_24px_rgba(0,227,110,0.25)] transition hover:bg-[#00FF66]"><Utensils size={20} />Analyze Meal · {isPlus ? "Included" : `${MEAL_PRICE} USDC`}<ArrowRight size={18} /></Link>
-                            {!isPlus && <Link href="/plus" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#00E36E]/25 bg-[#00E36E]/5 px-6 py-4 text-base font-black text-[#00E36E] transition hover:bg-[#00E36E]/10"><Crown size={20} />Replate Plus · {PLUS_PRICE} USDC / 30 days</Link>}
+                            <Link href="/meal" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#00E36E] px-6 py-4 text-base font-black text-[#050806] shadow-[0_0_24px_rgba(0,227,110,0.25)] transition hover:bg-[#00FF66]"><Utensils size={20} />Analyze Meal · {MEAL_PRICE} USDC<ArrowRight size={18} /></Link>
                         </div>
                     </div>
                     <div className="relative animate-fade-in-up-delay-1">

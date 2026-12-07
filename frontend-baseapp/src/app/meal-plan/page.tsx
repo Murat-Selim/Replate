@@ -7,11 +7,11 @@ import Shell from "@/components/Shell";
 import AccountGate from "@/components/AccountGate";
 import { generateMealPlan, latestMealPlan, type MealPlan } from "@/lib/nutrition";
 import { useSession } from "@/lib/session";
-import { formatDate, useBilling } from "@/lib/useBilling";
+import { formatDate, useUsage } from "@/lib/useUsage";
 
 function Planner() {
     const { authFetch } = useSession();
-    const { status, refresh } = useBilling();
+    const { status, refresh } = useUsage();
     const [plan, setPlan] = useState<MealPlan | null>(null);
     const [focus, setFocus] = useState("");
     const [loading, setLoading] = useState(true);
@@ -32,7 +32,7 @@ function Planner() {
         finally { setGenerating(false); }
     };
 
-    const left = status?.subscription ? status.subscription.mealPlanLimit - status.subscription.mealPlansUsed : null;
+    const left = status ? Math.max(status.mealPlans.limit - status.mealPlans.used, 0) : null;
 
     return (
         <div className="space-y-6">
@@ -42,7 +42,7 @@ function Planner() {
                     <input id="plan-focus" value={focus} maxLength={120} onChange={(event) => setFocus(event.target.value)} placeholder="e.g. quick lunches for work, budget-friendly" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-[#8c9790]/60" />
                     <button onClick={generate} disabled={generating || left === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00E36E] px-5 py-3 font-black text-[#050806] disabled:opacity-40">{generating ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}{plan ? "Make a new plan" : "Create my plan"}</button>
                 </div>
-                <p className="mt-2 text-xs text-[#8c9790]">Uses your profile and saved meals. {left !== null ? `${left} plan${left === 1 ? "" : "s"} left this period.` : ""} <Link href="/settings" className="underline">Edit preferences & allergies</Link></p>
+                <p className="mt-2 text-xs text-[#8c9790]">Uses your profile and saved meals. {left !== null ? `${left} plan${left === 1 ? "" : "s"} left in the last ${status?.mealPlans.periodDays ?? 30} days.` : ""} <Link href="/settings" className="underline">Edit preferences & allergies</Link></p>
                 {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-200">{error}</p>}
             </div>
 
@@ -77,7 +77,7 @@ export default function MealPlanPage() {
                     <h1 className="text-3xl font-black text-white sm:text-4xl">Plan your next 7 days.</h1>
                     <p className="text-[#8c9790]">Simple, realistic meals that fill the gaps in your recent plates.</p>
                 </div>
-                <AccountGate requirePlus feature="Meal planning"><Planner /></AccountGate>
+                <AccountGate feature="Meal planning"><Planner /></AccountGate>
             </div>
         </Shell>
     );

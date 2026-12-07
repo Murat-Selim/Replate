@@ -22,7 +22,7 @@ export interface MealAnalysis {
     insight: string;
     recommendation: string;
     plate?: { group: MealGroup; share: number }[];
-    items?: { name: string; group: MealGroup }[];
+    items?: { name: string; group: MealGroup; share?: number }[];
     missingGroups?: MealGroup[];
     diversity?: { plantCount: number; plants: string[]; colors: string[] };
 }

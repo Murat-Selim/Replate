@@ -3,9 +3,9 @@ import { base } from "viem/chains";
 import { getApiUrl } from "@/lib/api";
 import { DATA_SUFFIX } from "@/lib/config";
 import type { MealAnalysis } from "@/lib/intelligence";
-import type { AuthFetch, MealHighlights } from "@/lib/nutrition";
+import type { MealHighlights } from "@/lib/nutrition";
 
-export interface MealAnalysisResponse { data: MealAnalysis; mealId: string | null; highlights: MealHighlights | null; access: "single" | "plus" }
+export interface MealAnalysisResponse { data: MealAnalysis; mealId: string | null; highlights: MealHighlights | null; access: "single" }
 
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const pendingPayments = new Map<string, Hex>();
@@ -72,22 +72,4 @@ export async function requestMealAnalysis(
         return body as MealAnalysisResponse;
     }
     throw new Error("Your payment is saved. Retry with the same photo to resume without paying again.");
-}
-
-/** Replate Plus: no per-meal transfer. The same photo never uses a second allowance, so retries are free. */
-export async function requestPlusMealAnalysis(authFetch: AuthFetch, imageBase64: string, note = ""): Promise<MealAnalysisResponse> {
-    const image = imageBase64.split(",")[1] || imageBase64;
-    const deadline = Date.now() + 180000;
-    while (Date.now() < deadline) {
-        const response = await authFetch("/api/meals/analyze", { method: "POST", body: JSON.stringify({ imageBase64: image, note }), signal: AbortSignal.timeout(60000) });
-        const body = await response.json().catch(() => ({}));
-        if (response.status === 202) { await new Promise((resolve) => setTimeout(resolve, 3000)); continue; }
-        if (!response.ok || !body.success || !body.data) {
-            const error = new Error(body.error || "Analysis could not finish. Retry with the same photo; it will not use another analysis.") as Error & { code?: string };
-            error.code = body.errorCode;
-            throw error;
-        }
-        return body as MealAnalysisResponse;
-    }
-    throw new Error("Analysis is taking longer than usual. Retry with the same photo; it will not use another analysis.");
 }

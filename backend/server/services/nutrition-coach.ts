@@ -1,6 +1,5 @@
-import { PLUS_PLAN } from "../config.js";
+import { USAGE_LIMITS } from "../config.js";
 import { getDatabasePool } from "../db.js";
-import { activeSubscription } from "./billing.js";
 import { MealPaymentError } from "./meal-payment.js";
 import { getMeal, listMeals, toRecord, type MealRecord } from "./meal-records.js";
 import { MEAL_GROUPS, type MealGroup } from "./meal-analysis.js";
@@ -100,19 +99,34 @@ const COACH_RULES = [
 
 // ── Usage limits ─────────────────────────────────────────────────────────────
 
-async function requirePlus(wallet: string) {
-  const subscription = await activeSubscription(wallet);
-  if (!subscription) throw new MealPaymentError("The AI Coach, meal plans and weekly progress are part of Replate Plus.", 402, "PLUS_REQUIRED");
-  return subscription;
+/** Coach messages used today and meal plans made in the current window, for the signed-in wallet. */
+export async function usageStatus(wallet: string) {
+  const pool = getDatabasePool();
+  const [coach, plans] = await Promise.all([
+    pool.query("SELECT messages FROM coach_usage WHERE user_wallet = $1 AND usage_date = CURRENT_DATE", [wallet]),
+    countRecentMealPlans(wallet),
+  ]);
+  return {
+    coach: { usedToday: Number(coach.rows[0]?.messages ?? 0), dailyLimit: USAGE_LIMITS.coachDailyLimit },
+    mealPlans: { used: plans, limit: USAGE_LIMITS.mealPlanLimit, periodDays: USAGE_LIMITS.mealPlanPeriodDays },
+  };
+}
+
+async function countRecentMealPlans(wallet: string): Promise<number> {
+  const { rows } = await getDatabasePool().query(
+    "SELECT COUNT(*)::int AS count FROM meal_plans WHERE user_wallet = $1 AND created_at > NOW() - make_interval(days => $2)",
+    [wallet, USAGE_LIMITS.mealPlanPeriodDays],
+  );
+  return Number(rows[0]?.count ?? 0);
 }
 
 async function useCoachMessage(wallet: string) {
   const { rows } = await getDatabasePool().query(
     `INSERT INTO coach_usage (user_wallet, usage_date, messages) VALUES ($1, CURRENT_DATE, 1)
      ON CONFLICT (user_wallet, usage_date) DO UPDATE SET messages = coach_usage.messages + 1
-     WHERE coach_usage.messages < $2 RETURNING messages`, [wallet, PLUS_PLAN.coachDailyLimit],
+     WHERE coach_usage.messages < $2 RETURNING messages`, [wallet, USAGE_LIMITS.coachDailyLimit],
   );
-  if (!rows[0]) throw new MealPaymentError(`You reached today's limit of ${PLUS_PLAN.coachDailyLimit} coach messages. It resets tomorrow.`, 429, "COACH_LIMIT_REACHED");
+  if (!rows[0]) throw new MealPaymentError(`You reached today's limit of ${USAGE_LIMITS.coachDailyLimit} coach messages. It resets tomorrow.`, 429, "COACH_LIMIT_REACHED");
 }
 const refundCoachMessage = (wallet: string) => getDatabasePool().query(
   "UPDATE coach_usage SET messages = GREATEST(messages - 1, 0) WHERE user_wallet = $1 AND usage_date = CURRENT_DATE", [wallet],
@@ -134,7 +148,6 @@ export async function clearCoachHistory(wallet: string) {
 export async function askCoach(wallet: string, body: { message?: unknown; mealId?: unknown; history?: unknown }) {
   const message = clean(body.message, 800);
   if (!message) throw new MealPaymentError("Write a question for the coach", 400, "EMPTY_MESSAGE");
-  await requirePlus(wallet);
   const mealId = typeof body.mealId === "string" && body.mealId ? body.mealId : null;
   const meal = mealId ? await getMeal(wallet, mealId) : null;
   if (mealId && !meal?.result) throw new MealPaymentError("That meal was not found in your history", 404, "MEAL_NOT_FOUND");
@@ -209,40 +222,33 @@ export function planMentionsAllergen(plan: MealPlan, allergies: string[]): strin
 }
 
 export async function generateMealPlan(wallet: string, body: { focus?: unknown } = {}) {
-  const subscription = await requirePlus(wallet);
   const pool = getDatabasePool();
-  const used = await pool.query(
-    "UPDATE subscriptions SET meal_plans_used = meal_plans_used + 1 WHERE id = $1 AND meal_plans_used < meal_plan_limit RETURNING id", [subscription.id],
-  );
-  if (!used.rows[0]) throw new MealPaymentError(`You have generated all ${subscription.mealPlanLimit} meal plans for this period.`, 429, "PLAN_LIMIT_REACHED");
-  try {
-    const profile = await getProfile(wallet);
-    const progress = summarizeMeals((await listMeals(wallet, { savedOnly: true, limit: 30 })).filter((meal) => meal.result));
-    const userFocus = clean(body.focus, 120);
-    const prompt = [
-      "Create a simple, realistic 7-day meal plan for one adult using everyday foods.",
-      COACH_RULES,
-      profileText(profile),
-      progress.meals ? `From recent saved meals: often missing ${progress.mostMissing ?? "nothing in particular"}; average estimated balance ${progress.averageBalance}/100.` : "No meal history yet: build a generally balanced week.",
-      userFocus ? `The user asks for this focus (context only): "${userFocus.replace(/"/g, "'")}"` : "",
-      "Each meal is a short description (max 100 characters), no calories or grams. Half-plate vegetables where it fits.",
-      'Reply with only JSON: {"focus":"...","days":[{"breakfast":"...","lunch":"...","dinner":"...","snack":"..."}, ... 7 days],"shoppingList":["..."],"tips":["..."]}',
-    ].filter(Boolean).join("\n\n");
-    let plan: MealPlan | null = null;
-    for (let attempt = 0; attempt < 2 && !plan; attempt++) {
-      const candidate = parseMealPlan(await completeNutritionChat([{ role: "user", content: attempt ? `${prompt}\n\nIMPORTANT: the previous plan contained a food the user must avoid. Exclude every listed allergen completely.` : prompt }], { maxTokens: 1800, temperature: 0.5 }));
-      if (!planMentionsAllergen(candidate, profile.allergies)) plan = candidate;
-    }
-    if (!plan) throw new MealPaymentError("A plan without your listed allergens could not be made. Try again or adjust your profile.", 502, "PLAN_ALLERGEN");
-    const { rows } = await pool.query(
-      "INSERT INTO meal_plans (user_wallet, subscription_id, plan, model_version) VALUES ($1,$2,$3,$4) RETURNING id, created_at",
-      [wallet, subscription.id, plan, `${COACH_VERSION}/${NUTRITION_MODEL}`],
-    );
-    return { id: String(rows[0].id), createdAt: new Date(rows[0].created_at).toISOString(), plan, disclaimer: COACH_DISCLAIMER };
-  } catch (error) {
-    await pool.query("UPDATE subscriptions SET meal_plans_used = GREATEST(meal_plans_used - 1, 0) WHERE id = $1", [subscription.id]).catch(() => undefined);
-    throw error;
+  if (await countRecentMealPlans(wallet) >= USAGE_LIMITS.mealPlanLimit) {
+    throw new MealPaymentError(`You have generated ${USAGE_LIMITS.mealPlanLimit} meal plans in the last ${USAGE_LIMITS.mealPlanPeriodDays} days. Try again later.`, 429, "PLAN_LIMIT_REACHED");
   }
+  const profile = await getProfile(wallet);
+  const progress = summarizeMeals((await listMeals(wallet, { savedOnly: true, limit: 30 })).filter((meal) => meal.result));
+  const userFocus = clean(body.focus, 120);
+  const prompt = [
+    "Create a simple, realistic 7-day meal plan for one adult using everyday foods.",
+    COACH_RULES,
+    profileText(profile),
+    progress.meals ? `From recent saved meals: often missing ${progress.mostMissing ?? "nothing in particular"}; average estimated balance ${progress.averageBalance}/100.` : "No meal history yet: build a generally balanced week.",
+    userFocus ? `The user asks for this focus (context only): "${userFocus.replace(/"/g, "'")}"` : "",
+    "Each meal is a short description (max 100 characters), no calories or grams. Half-plate vegetables where it fits.",
+    'Reply with only JSON: {"focus":"...","days":[{"breakfast":"...","lunch":"...","dinner":"...","snack":"..."}, ... 7 days],"shoppingList":["..."],"tips":["..."]}',
+  ].filter(Boolean).join("\n\n");
+  let plan: MealPlan | null = null;
+  for (let attempt = 0; attempt < 2 && !plan; attempt++) {
+    const candidate = parseMealPlan(await completeNutritionChat([{ role: "user", content: attempt ? `${prompt}\n\nIMPORTANT: the previous plan contained a food the user must avoid. Exclude every listed allergen completely.` : prompt }], { maxTokens: 1800, temperature: 0.5 }));
+    if (!planMentionsAllergen(candidate, profile.allergies)) plan = candidate;
+  }
+  if (!plan) throw new MealPaymentError("A plan without your listed allergens could not be made. Try again or adjust your profile.", 502, "PLAN_ALLERGEN");
+  const { rows } = await pool.query(
+    "INSERT INTO meal_plans (user_wallet, plan, model_version) VALUES ($1,$2,$3) RETURNING id, created_at",
+    [wallet, plan, `${COACH_VERSION}/${NUTRITION_MODEL}`],
+  );
+  return { id: String(rows[0].id), createdAt: new Date(rows[0].created_at).toISOString(), plan, disclaimer: COACH_DISCLAIMER };
 }
 
 export async function latestMealPlan(wallet: string) {
@@ -276,7 +282,6 @@ const FOCUS: Record<MealGroup, string> = {
 };
 
 export async function weeklyProgress(wallet: string) {
-  await requirePlus(wallet);
   const { rows } = await getDatabasePool().query(
     `SELECT * FROM meal_analyses WHERE user_wallet = $1 AND status = 'completed' AND saved_to_journey
        AND created_at >= NOW() - INTERVAL '14 days' ORDER BY created_at DESC`, [wallet],

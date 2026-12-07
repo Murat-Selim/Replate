@@ -3,6 +3,9 @@ import { base } from "viem/chains";
 import { getApiUrl } from "@/lib/api";
 import { DATA_SUFFIX } from "@/lib/farcasterConfig";
 import type { MealAnalysis } from "@/lib/intelligence";
+import type { MealHighlights } from "@/lib/nutrition";
+
+export interface MealAnalysisResponse { data: MealAnalysis; mealId: string | null; highlights: MealHighlights | null; access: "single" }
 
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const pendingPayments = new Map<string, Hex>();
@@ -10,8 +13,8 @@ const pendingPayments = new Map<string, Hex>();
 export async function requestMealAnalysis(
     walletClient: WalletClient,
     imageBase64: string,
-    options: { smartWallet?: boolean; onPayment?: (hash: Hex | null) => void } = {},
-): Promise<MealAnalysis> {
+    options: { smartWallet?: boolean; onPayment?: (hash: Hex | null) => void; note?: string } = {},
+): Promise<MealAnalysisResponse> {
     const account = walletClient.account;
     if (!account) throw new Error("Connect a Base wallet to pay for meal analysis.");
     const image = imageBase64.split(",")[1] || imageBase64;
@@ -53,7 +56,7 @@ export async function requestMealAnalysis(
     while (Date.now() < deadline) {
         const response = await fetch(getApiUrl("/api/analyze-meal"), {
             method: "POST", signal: AbortSignal.timeout(60000), headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ imageBase64: image, payerAddress: account.address, txHash }),
+            body: JSON.stringify({ imageBase64: image, payerAddress: account.address, txHash, note: options.note || "" }),
         });
         const body = await response.json().catch(() => ({}));
         if (response.status === 202 || (response.status === 409 && body.errorCode === "PAYMENT_PENDING")) {
@@ -66,7 +69,7 @@ export async function requestMealAnalysis(
             options.onPayment?.(null);
         }
         if (!response.ok || !body.success || !body.data) throw new Error(body.error || "Analysis could not finish. Retry with the same photo to reuse your payment.");
-        return body.data as MealAnalysis;
+        return body as MealAnalysisResponse;
     }
     throw new Error("Your payment is saved. Retry with the same photo to resume without paying again.");
 }

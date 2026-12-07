@@ -9,10 +9,9 @@ import Shell from "@/components/Shell";
 import MealPlateBreakdown, { MEAL_GROUP_META } from "@/components/MealPlateBreakdown";
 import { appChain } from "@/lib/network";
 import type { MealAnalysis, MealGroup } from "@/lib/intelligence";
-import { requestMealAnalysis, requestPlusMealAnalysis } from "@/lib/meal-payment";
+import { requestMealAnalysis } from "@/lib/meal-payment";
 import { MEAL_PRICE, updateMeal, type MealHighlights } from "@/lib/nutrition";
 import { useSession } from "@/lib/session";
-import { useBilling } from "@/lib/useBilling";
 import { compressImage } from "@/lib/image";
 import { track } from "@vercel/analytics";
 
@@ -22,7 +21,6 @@ export default function MealPage() {
     const { connector } = useConnection();
     const { data: walletClient } = useWalletClient({ chainId: appChain.id });
     const { token, authFetch } = useSession();
-    const { status, isPlus, refresh } = useBilling();
     const [paymentTxHash, setPaymentTxHash] = useState<string | null>(null);
     const [image, setImage] = useState<string | null>(null);
     const [note, setNote] = useState("");
@@ -57,21 +55,17 @@ export default function MealPage() {
 
     const analyze = async () => {
         if (!image) return setError("Add a meal photo first.");
-        const plus = Boolean(token && isPlus);
-        if (!plus && !walletClient) return setError("Connect a Base wallet to pay for meal analysis.");
-        track("meal_analysis_started", { access: plus ? "plus" : "single" });
+        if (!walletClient) return setError("Connect a Base wallet to pay for meal analysis.");
+        track("meal_analysis_started", { access: "single" });
         setConfirming(false);
         setLoading(true);
         setError(null);
         try {
-            const response = plus
-                ? await requestPlusMealAnalysis(authFetch, image, note)
-                : await requestMealAnalysis(walletClient!, image.split(",")[1] || image, { smartWallet: connector?.id === "baseAccount", onPayment: setPaymentTxHash, note });
+            const response = await requestMealAnalysis(walletClient, image.split(",")[1] || image, { smartWallet: connector?.id === "baseAccount", onPayment: setPaymentTxHash, note });
             setResult(response.data);
             setHighlights(response.highlights);
             setMealId(response.mealId);
             track("meal_analysis_completed", { balance_score: Number(response.data.balanceScore), access: response.access });
-            if (plus) void refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Meal analysis failed.");
         } finally {
@@ -102,9 +96,6 @@ export default function MealPage() {
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(window.location.origin)}`, "_blank", "noopener,noreferrer");
     };
 
-    const plusActive = Boolean(token && isPlus);
-    const allowance = status?.subscription ? `${status.subscription.analysisLimit - status.subscription.analysesUsed} of ${status.subscription.analysisLimit} Plus analyses left` : null;
-
     return (
         <Shell>
             <div className="mx-auto max-w-5xl space-y-8 animate-fade-in-up">
@@ -123,7 +114,7 @@ export default function MealPage() {
                         <label className="mt-4 block text-xs font-black uppercase tracking-wider text-[#8c9790]" htmlFor="meal-note">Meal details (optional)</label>
                         <input id="meal-note" value={note} maxLength={200} disabled={loading || Boolean(result)} onChange={(event) => setNote(event.target.value)} placeholder="e.g. lentil soup with yogurt, homemade" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-[#8c9790]/60 focus:border-[#00E36E]/50 focus:outline-none" />
 
-                        {confirming && !plusActive ? (
+                        {confirming ? (
                             <div className="mt-5 rounded-2xl border border-[#00E36E]/25 bg-[#00E36E]/5 p-4">
                                 <p className="font-black text-white">Analyze this meal — {MEAL_PRICE} USDC on Base</p>
                                 <p className="mt-1 text-sm leading-6 text-[#8c9790]">Your wallet will ask you to approve one {MEAL_PRICE} USDC transfer. Network fees may apply. If the analysis fails, retrying the same photo does not charge again.</p>
@@ -133,12 +124,11 @@ export default function MealPage() {
                                 </div>
                             </div>
                         ) : (
-                            <button onClick={() => (plusActive || paymentTxHash ? analyze() : setConfirming(true))} disabled={!image || loading || Boolean(result)} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#00E36E] px-5 py-4 font-black text-[#050806] transition hover:bg-[#00FF66] disabled:cursor-not-allowed disabled:opacity-40">
+                            <button onClick={() => (paymentTxHash ? analyze() : setConfirming(true))} disabled={!image || loading || Boolean(result)} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#00E36E] px-5 py-4 font-black text-[#050806] transition hover:bg-[#00FF66] disabled:cursor-not-allowed disabled:opacity-40">
                                 {loading ? <Loader2 size={19} className="animate-spin" /> : <Sparkles size={19} />}
-                                {loading ? "Analyzing..." : result ? "Analysis complete" : paymentTxHash ? "Retry analysis · payment saved" : plusActive ? "Analyze Meal · Included with Plus" : `Analyze Meal · ${MEAL_PRICE} USDC`}
+                                {loading ? "Analyzing..." : result ? "Analysis complete" : paymentTxHash ? "Retry analysis · payment saved" : `Analyze Meal · ${MEAL_PRICE} USDC`}
                             </button>
                         )}
-                        <p className="mt-3 text-center text-xs text-[#8c9790]">{plusActive ? allowance ?? "Included with your Plus membership." : <>Or <Link href="/plus" className="font-bold text-[#00E36E] underline">get Replate Plus</Link> to analyze without paying per meal.</>}</p>
                         {paymentTxHash && <a href={`https://basescan.org/tx/${paymentTxHash}`} target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-xs text-[#00E36E] underline">View payment transaction</a>}
                         {error && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-200">{error}</p>}
                     </div>

@@ -2,13 +2,14 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Shell from "@/components/Shell";
+import LegacyGate from "@/components/LegacyGate";
 import { Minus, Plus, Sparkles, Camera, Check, Loader2, X, Leaf, Star, Trophy, Image, ChevronDown } from "lucide-react";
 import { sdk } from "@farcaster/miniapp-sdk";
 import { useFarcasterAccount } from "@/hooks/useFarcasterAccount";
 import { getApiUrl, getConfiguredApiUrl } from "@/lib/api";
 import { compressImage } from "@/lib/image";
 import { analyzeReceiptForVerification, getPendingReceiptAnalysis, clearPendingReceiptAnalysis } from "@/lib/receipt-analysis";
-import { useAccount, useConnect, useWalletClient } from "wagmi";
+import { useConnect, useWalletClient } from "wagmi";
 import { appChain } from "@/lib/network";
 import { useSubmitReceipt } from "@/lib/useTransaction";
 import { track } from "@vercel/analytics";
@@ -125,7 +126,7 @@ function getIntelligenceTier(receiptCount: number) {
     return { label: "Start your Replate Intelligence", detail: "Verify 1 receipt to unlock your first basic insight." };
 }
 
-export default function SmartShop() {
+function SmartShop() {
     const { address } = useFarcasterAccount();
     const { connectAsync, connectors } = useConnect();
     const { data: walletClient } = useWalletClient({ chainId: appChain.id });
@@ -734,7 +735,7 @@ Join me in reducing food waste!`,
                                     {result.badgeMinted && (
                                         <div className="bg-[#22D97A]/10 border border-[#22D97A]/25 rounded-[22px] p-4 text-center">
                                             <p className="text-base font-extrabold text-[#22D97A] font-heading uppercase tracking-wide">🏆 Badge Earned!</p>
-                                            <p className="text-xs text-[#A6B0B5] font-semibold mt-1">You've unlocked the Healthy Shopper badge</p>
+                                            <p className="text-xs text-[#A6B0B5] font-semibold mt-1">You&apos;ve unlocked the Healthy Shopper badge</p>
                                         </div>
                                     )}
 
@@ -882,7 +883,7 @@ Join me in reducing food waste!`,
 
                             <div className="bg-[#131C20]/50 border border-[#22D97A]/5 p-5 rounded-[24px] text-center">
                                 <p className="text-xs text-[#A6B0B5] italic font-medium leading-relaxed">
-                                    "Eat healthier and more balanced with a {duration} day plan."
+                                    &ldquo;Eat healthier and more balanced with a {duration} day plan.&rdquo;
                                 </p>
                             </div>
                         </div>
@@ -983,4 +984,8 @@ Join me in reducing food waste!`,
             )}
         </>
     );
+}
+
+export default function Page() {
+    return <LegacyGate><SmartShop /></LegacyGate>;
 }

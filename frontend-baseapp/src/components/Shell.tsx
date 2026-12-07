@@ -10,7 +10,6 @@ const footerLinks = [
     ["AI Coach", "/coach"],
     ["Meal Plan", "/meal-plan"],
     ["Progress", "/progress"],
-    ["Replate Plus", "/plus"],
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {

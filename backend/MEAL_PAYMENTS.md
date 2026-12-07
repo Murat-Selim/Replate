@@ -33,5 +33,4 @@ must be configured. The normal transfer is recorded in the existing payment
 ledger under a `base-transfer:` identifier, independently of x402. Migration 009
 links each paid result to the payer's private meal history; the response then
 also carries `mealId`, `highlights` and `access: "single"`. A request without
-`txHash` is treated as a Replate Plus analysis and needs a signed-in session
-(HTTP 402 `PAYMENT_REQUIRED` otherwise). See `REPLATE_2.md`.
+`txHash` answers HTTP 402 `PAYMENT_REQUIRED`. See `REPLATE_2.md`.

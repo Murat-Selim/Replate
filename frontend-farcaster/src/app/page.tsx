@@ -1,286 +1,75 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ArrowRight, CalendarDays, Lock, MessageCircle, ShieldCheck, Sparkles, TrendingUp, Utensils, Wallet } from "lucide-react";
 import Shell from "@/components/Shell";
-import {
-    Camera,
-    Sparkles,
-    Trophy,
-    ArrowRight,
-    Utensils,
-    ChevronRight
-} from "lucide-react";
-import { getApiUrl } from "@/lib/api";
+import { MEAL_PRICE } from "@/lib/nutrition";
 
-const steps = [
-    {
-        icon: Utensils,
-        num: "01",
-        title: "Start with food",
-        desc: "Analyze a meal photo or a full grocery receipt.",
-    },
-    {
-        icon: Sparkles,
-        num: "02",
-        title: "Get an insight",
-        desc: "See a clear health and nutrition signal in seconds.",
-    },
-    {
-        icon: Trophy,
-        num: "03",
-        title: "Improve and track",
-        desc: "Choose a practical next step and build verifiable progress.",
-    },
+const flow = ["Analyze Meal", "Understand", "Ask AI Coach", "Plan Next Meal", "Track Progress"];
+
+const principles = [
+    { icon: Wallet, title: "Payments on Base", text: "Pay per meal analysis with USDC on Base. Every payment is one you approve in your wallet." },
+    { icon: Lock, title: "Your data stays offchain", text: "Meal photos, history and coach conversations never go onchain. Delete them any time in Settings." },
+    { icon: ShieldCheck, title: "Honest estimates", text: "Photo analysis is an estimate, not an exact calorie count or medical advice. You can correct what we detect." },
 ];
 
 export default function Home() {
-    const [leaders, setLeaders] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchLeaderboard = async () => {
-            try {
-                const response = await fetch(getApiUrl("/api/leaderboard"));
-                const data = await response.json();
-                if (data.success) {
-                    setLeaders(data.data || []);
-                }
-            } catch (err) {
-                console.error("Failed to fetch leaderboard for homepage:", err);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchLeaderboard();
-    }, []);
-
-    const formatAddress = (address: string) => {
-        if (!address) return "-";
-        if (address.length > 16) {
-            return `${address.slice(0, 6)}...${address.slice(-4)}`;
-        }
-        return address;
-    };
-
-    const displayEarners = Array.from({ length: 3 }, (_, i) => {
-        const leader = leaders[i];
-        if (leader) {
-            return {
-                rank: i + 1,
-                name: formatAddress(leader.address),
-                rp: `${leader.weeklyPoints} RP`,
-                avatar: leader.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${leader.address}`,
-                color: i === 0 ? "bg-[#FFB800] text-black" : i === 1 ? "bg-[#A6B0B5] text-black" : "bg-[#CD7F32] text-black"
-            };
-        }
-        return {
-            rank: i + 1,
-            name: i === 0 ? "Alex Carter" : i === 1 ? "Jamie Rivera" : "Taylor Morgan",
-            rp: i === 0 ? "4 RP" : i === 1 ? "3 RP" : "3 RP",
-            avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=placeholder${i}`,
-            color: i === 0 ? "bg-[#FFB800] text-black" : i === 1 ? "bg-[#A6B0B5] text-black" : "bg-[#CD7F32] text-black"
-        };
-    });
+    const actions = [
+        { href: "/meal", icon: Utensils, title: "Analyze Meal", badge: `${MEAL_PRICE} USDC`, text: "Upload a meal photo for an estimated balance, what went well and one next improvement." },
+        { href: "/coach", icon: MessageCircle, title: "Ask AI Coach", badge: "Free", text: "Ask about a meal, a craving or your goals. Practical answers that respect your preferences and allergies." },
+        { href: "/meal-plan", icon: CalendarDays, title: "My Meal Plan", badge: "Free", text: "A realistic 7-day plan built from your recent meals, with a shopping list." },
+        { href: "/progress", icon: TrendingUp, title: "Weekly Progress", badge: "Free", text: "See your week: average balance, plant variety and the one focus for next week." },
+    ];
 
     return (
         <Shell>
-            <div className="flex flex-col items-center justify-center text-center space-y-16 animate-in fade-in slide-in-from-bottom-6 duration-1000">
-
-                {/* Hero Section */}
-                <div className="relative w-full flex flex-col items-center pt-12">
-                    {/* Glowing Ambient Background Circles */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#22D97A]/10 rounded-full blur-[90px] -z-10"></div>
-
-                    {/* Centered Logo Wrapper */}
-                    <div className="relative w-64 h-64 flex items-center justify-center mb-8">
-                        {/* Connecting lines / radar effect in background */}
-                        <div className="absolute w-56 h-56 rounded-full border border-[#22D97A]/5 pointer-events-none"></div>
-                        <div className="absolute w-44 h-44 rounded-full border border-[#22D97A]/10 pointer-events-none"></div>
-
-                        {/* Logo Container */}
-                        <div className="relative w-36 h-36 bg-[#131C20] border-2 border-brand-primary rounded-[36px] flex items-center justify-center shadow-[0_0_40px_rgba(34,217,122,0.35)] z-10 overflow-hidden">
-                            {/* Inner pulsing ring */}
-                            <div className="absolute inset-0 bg-[#22D97A]/10 rounded-[34px] blur-md animate-pulse -z-10"></div>
-                            <Image
-                                src="/replate-logo.png"
-                                alt="Replate Logo"
-                                fill
-                                sizes="144px"
-                                className="object-cover rounded-[34px]"
-                                priority
-                            />
+            <div className="space-y-12 pb-10">
+                <section className="grid items-center gap-10 lg:gap-16 lg:py-8">
+                    <div className="space-y-6 animate-fade-in-up">
+                        <p className="text-xs font-black uppercase tracking-[0.25em] text-[#22D97A]">Replate 2.0</p>
+                        <h1 className="max-w-3xl text-5xl font-black leading-[1.03] tracking-tight text-white sm:text-6xl">Your personal AI nutrition coach.</h1>
+                        <p className="max-w-xl text-lg leading-8 text-[#A6B0B5]">Analyze a meal for {MEAL_PRICE} USDC. The AI Coach, meal plans and weekly progress are free once you sign in with your wallet. Payments on Base, personal wellness data offchain.</p>
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                            <Link href="/meal" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#22D97A] px-6 py-4 text-base font-black text-[#0B1114] shadow-[0_0_24px_rgba(34,217,122,0.25)] transition hover:bg-[#35F08C]"><Utensils size={20} />Analyze Meal · {MEAL_PRICE} USDC<ArrowRight size={18} /></Link>
                         </div>
                     </div>
-
-                    {/* Hero Title & Text */}
-                    <div className="space-y-4">
-                        <h1 className="text-6xl font-black tracking-tight text-white leading-none font-heading uppercase">
-                            Replate
-                        </h1>
-                        <div className="space-y-1.5">
-                            <p className="text-xl text-[#A6B0B5] font-medium tracking-wide">
-                                Understand what you eat.
-                            </p>
-                            <p className="text-2xl text-white font-extrabold tracking-wide uppercase">
-                                Build <span className="text-brand-primary neon-glow-text">verifiable</span> progress.
-                            </p>
+                    <div className="relative animate-fade-in-up-delay-1">
+                        <div className="absolute inset-10 rounded-full bg-[#22D97A]/10 blur-[90px]" />
+                        <div className="relative rounded-[2rem] border border-[#22D97A]/20 bg-[#131C20]/90 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+                            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#A6B0B5]">Example result</p>
+                            <div className="mt-4 flex items-end gap-3"><span className="text-6xl font-black text-[#22D97A]">78</span><span className="pb-2 text-xs font-black uppercase tracking-wider text-[#A6B0B5]">/ 100<br />Estimated meal balance</span></div>
+                            <div className="mt-5 space-y-2 text-sm">
+                                <p className="rounded-xl bg-white/[0.03] p-3 text-white/85"><span className="font-black text-[#22D97A]">+</span> Plenty of vegetables, clear protein source</p>
+                                <p className="rounded-xl bg-white/[0.03] p-3 text-white/85"><span className="font-black text-amber-300">!</span> Little whole grain or starch visible</p>
+                                <p className="rounded-xl border border-[#22D97A]/15 bg-[#22D97A]/5 p-3 text-white/85"><span className="font-black text-[#22D97A]">Next:</span> add a slice of whole-grain bread or some bulgur.</p>
+                            </div>
+                            <p className="mt-4 text-xs text-[#A6B0B5]">Sample only. Real results come from your own photo.</p>
                         </div>
                     </div>
-                </div>
-
-                {/* Main CTA Button */}
-                <div className="flex w-full max-w-md flex-col gap-3 pt-2 sm:flex-row">
-                    <Link href="/verify-receipt" className="w-full border border-[#22D97A]/30 bg-[#131C20] text-[#22D97A] py-5 px-6 rounded-full font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"><Camera size={18} />Verify Receipt</Link>
-                    <Link href="/meal" className="w-full bg-[#22D97A] text-[#0B1114] py-5 px-6 rounded-full font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 shadow-[0_0_30px_rgba(34,217,122,0.45)] hover:shadow-[0_0_40px_rgba(34,217,122,0.7)]"><Utensils size={18} />Analyze Meal<ArrowRight size={18} strokeWidth={3} /></Link>
-                </div>
-
-
-                {/* User Trust & Rewards Widget */}
-                <div className="w-full glass-card p-4 rounded-[28px] flex items-center justify-between border border-[#22D97A]/10 max-w-sm">
-                    {/* User Avatars stacked */}
-                    <div className="flex items-center gap-3">
-                        <div className="flex -space-x-3">
-                            <img className="w-8 h-8 rounded-full border-2 border-[#131C20] object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=60" alt="user1" />
-                            <img className="w-8 h-8 rounded-full border-2 border-[#131C20] object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&auto=format&fit=crop&q=60" alt="user2" />
-                            <img className="w-8 h-8 rounded-full border-2 border-[#131C20] object-cover" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&auto=format&fit=crop&q=60" alt="user3" />
-                        </div>
-                        <div className="text-left">
-                            <p className="text-[13px] font-black text-white leading-tight font-heading">
-                                {isLoading ? "24 Users" : `${leaders.length || 24} Users`}
-                            </p>
-                            <p className="text-[10px] text-[#A6B0B5] font-semibold leading-none">Verifying receipts</p>
-                        </div>
-                    </div>
-
-                    <div className="h-8 w-px bg-white/10"></div>
-
-                    {/* Weekly progressdicator */}
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-[#131C20] border border-[#22D97A]/20 flex items-center justify-center text-brand-primary">
-                            <span className="font-black text-xs">$</span>
-                        </div>
-                        <div className="text-left">
-                            <p className="text-[10px] text-[#A6B0B5] font-semibold leading-none">Weekly Replate Score</p>
-                            <p className="text-[13px] font-black text-white leading-tight uppercase font-heading">Track</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* x402 Agent Service */}
-                <section className="w-full glass-card rounded-[28px] p-6 text-left border border-[#22D97A]/20 space-y-4">
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#22D97A] font-heading">Agent-native service</span>
-                    <h2 className="text-2xl font-black text-white font-heading">Personalized Basket Insights via x402</h2>
-                    <p className="text-sm text-[#A6B0B5] leading-relaxed">
-                        Autonomous agents can request receipt-based basket insights with a programmatic payment of $0.04 USDC on Base Mainnet.
-                    </p>
-                    <a
-                        href="https://replate-backend61.vercel.app/.well-known/agent-card.json"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 text-sm font-black text-[#22D97A]"
-                    >
-                        View Agent Card
-                        <ChevronRight size={16} />
-                    </a>
                 </section>
 
-                {/* How It Works Section */}
-                <div className="w-full space-y-6 pt-6 text-left">
-                    <div className="text-center md:text-left">
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#22D97A] font-heading">
-                            How It Works
-                        </span>
-                        <h2 className="text-3xl font-extrabold text-white mt-1 leading-tight font-heading">
-                            Verify your basket in <span className="text-brand-primary">3</span> simple steps
-                        </h2>
-                    </div>
-
-                    <div className="space-y-4">
-                        {steps.map((step, i) => {
-                            const Icon = step.icon;
-                            return (
-                                <div
-                                    key={i}
-                                    className="flex items-center gap-4 glass-card rounded-[24px] p-5 border border-[#22D97A]/10 hover:border-[#22D97A]/25 transition-all duration-300"
-                                >
-                                    <div className="w-14 h-14 shrink-0 bg-[#131C20] border border-[#22D97A]/15 rounded-2xl flex items-center justify-center text-brand-primary relative">
-                                        <Icon size={24} />
-                                        <div className="absolute inset-0 bg-brand-primary/5 rounded-2xl blur-sm -z-10"></div>
-                                    </div>
-                                    <div className="flex-1 space-y-1">
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-black text-[11px] text-brand-primary font-heading tracking-widest">{step.num}</span>
-                                        </div>
-                                        <p className="font-extrabold text-white text-base font-heading">
-                                            {step.title}
-                                        </p>
-                                        <p className="text-xs text-[#A6B0B5] font-medium leading-relaxed">
-                                            {step.desc}
-                                        </p>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {/* Leaderboard Preview (Today's Top Earners) */}
-                <div className="w-full space-y-5 pt-4 text-left">
-                    <div>
-                        <h3 className="text-lg font-black text-white font-heading uppercase tracking-wide">
-                            Today's Top Earners
-                        </h3>
-                    </div>
-
-                    <div className="space-y-3">
-                        {displayEarners.map((earner) => (
-                            <div
-                                key={earner.rank}
-                                className="flex items-center justify-between glass-card p-4 rounded-[22px] border border-[#22D97A]/10 hover:border-[#22D97A]/20 transition-all"
-                            >
-                                <div className="flex items-center gap-3">
-                                    {/* Rank badge */}
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center font-black text-xs font-heading ${earner.color}`}>
-                                        {earner.rank}
-                                    </div>
-
-                                    {/* Avatar */}
-                                    <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-[#131C20]">
-                                        <img src={earner.avatar} alt={earner.name} className="w-full h-full object-cover" />
-                                    </div>
-
-                                    {/* User Details */}
-                                    <div className="flex flex-col">
-                                        <span className="font-extrabold text-white text-sm font-heading">{earner.name}</span>
-                                        <span className="text-[10px] text-brand-primary font-bold tracking-wider">{earner.rp}</span>
-                                    </div>
-                                </div>
-
-                                {/* Reward tag */}
-                                <div className="flex items-center gap-1.5 bg-[#131C20] border border-[#22D97A]/15 py-1.5 px-3 rounded-full">
-                                    <div className="w-4 h-4 rounded-full bg-brand-primary/20 flex items-center justify-center text-brand-primary font-black text-[9px]">
-                                        ✦
-                                    </div>
-                                    <span className="text-[11px] font-black text-white uppercase tracking-wider font-heading">{earner.rp}</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* View Leaderboard Link */}
-                    <div className="pt-2">
-                        <Link
-                            href="/leaderboard"
-                            className="w-full flex items-center justify-between bg-[#131C20] border border-[#22D97A]/10 hover:border-[#22D97A]/25 py-4 px-6 rounded-2xl text-xs font-black uppercase tracking-wider text-[#A6B0B5] hover:text-white transition-all"
-                        >
-                            <span>View Leaderboard</span>
-                            <ChevronRight size={16} className="text-brand-primary" />
+                <section className="grid gap-4">
+                    {actions.map(({ href, icon: Icon, title, badge, text }) => (
+                        <Link key={href} href={href} className="group rounded-3xl border border-[#22D97A]/15 bg-[#131C20]/90 p-6 transition hover:-translate-y-1 hover:border-[#22D97A]/35">
+                            <div className="mb-5 flex items-center justify-between"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#22D97A]/10 text-[#22D97A]"><Icon size={24} /></div><span className="rounded-full border border-[#22D97A]/20 px-3 py-1 text-xs font-black text-[#22D97A]">{badge}</span></div>
+                            <h2 className="text-2xl font-black text-white">{title}</h2>
+                            <p className="mt-2 max-w-md leading-7 text-[#A6B0B5]">{text}</p>
+                            <span className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[#22D97A]">Open <ArrowRight size={16} className="transition group-hover:translate-x-1" /></span>
                         </Link>
-                    </div>
-                </div>
+                    ))}
+                </section>
 
+                <section className="rounded-3xl border border-[#22D97A]/15 bg-[#131C20]/70 p-6 sm:p-8">
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-[#22D97A]">How it works</p>
+                    <div className="mt-5 grid gap-3">
+                        {flow.map((step, index) => <div key={step} className="rounded-2xl border border-white/5 bg-white/[0.02] p-4"><span className="text-xs font-black text-[#22D97A]">0{index + 1}</span><h3 className="mt-2 font-black text-white">{step}</h3></div>)}
+                    </div>
+                </section>
+
+                <section className="grid gap-4">
+                    {principles.map(({ icon: Icon, title, text }) => <div key={title} className="rounded-2xl border border-white/5 bg-[#131C20]/70 p-5"><Icon className="text-[#22D97A]" size={20} /><h3 className="mt-4 font-black text-white">{title}</h3><p className="mt-1 text-sm leading-6 text-[#A6B0B5]">{text}</p></div>)}
+                </section>
+                <p className="flex items-center gap-2 text-xs text-[#A6B0B5]"><Sparkles size={14} className="text-[#22D97A]" />Replate offers general wellness and nutrition education. It does not diagnose or treat any condition.</p>
             </div>
         </Shell>
     );

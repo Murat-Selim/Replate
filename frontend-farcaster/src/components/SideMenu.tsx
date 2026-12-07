@@ -2,18 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { X, Home, Circle, BarChart3, User, Target, ShieldCheck, BookOpen, Utensils } from "lucide-react";
+import { X } from "lucide-react";
+import { PRIMARY_NAV, MENU_EXTRA } from "@/lib/navigation";
 
-const menuItems = [
-    { icon: Home, href: "/", label: "Home" },
-    { icon: Circle, href: "/verify-receipt", label: "Verify Receipt" },
-    { icon: Utensils, href: "/meal", label: "Analyze Meal" },
-    { icon: BarChart3, href: "/leaderboard", label: "Leaderboard" },
-    { icon: Target, href: "/quests", label: "Quests" },
-    { icon: User, href: "/profile", label: "Profile" },
-    { icon: ShieldCheck, href: "/privacy", label: "Privacy" },
-    { icon: BookOpen, href: "/whitepaper", label: "Whitepaper" },
-];
+const menuItems = [...PRIMARY_NAV, ...MENU_EXTRA];
 
 interface SideMenuProps {
     isOpen: boolean;
@@ -70,7 +62,7 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
                     <div className="mt-8">
                         <div className="p-6 glass-card rounded-3xl space-y-2 border border-[#22D97A]/10">
                             <p className="text-[10px] font-black uppercase tracking-widest text-[#A6B0B5]">Your Status</p>
-                            <p className="font-extrabold text-brand-primary leading-tight text-lg uppercase tracking-wide">Zero Waste Hero</p>
+                            <p className="font-extrabold text-brand-primary leading-tight text-lg uppercase tracking-wide">Replate 2.0 · AI Nutrition Coach</p>
                         </div>
                     </div>
                 </div>

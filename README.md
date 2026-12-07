@@ -16,10 +16,8 @@ Receipt submissions are permanently `FREE` with no contract-level daily limit. D
 - **Health & Nutrition Scoring**: Local product catalog classification with optional Open Food Facts enrichment.
 - **EIP-712 Receipt Flow**: Users sign receipt data and the client/relayer submits it through `submitReceiptWithSig`.
 - **Replay Protection**: Each `receiptHash` can be consumed only once on-chain.
-- **Progress and Rewards**: RP (Replate Points), health streaks, daily check-ins, weekly reports, and ERC-721 badges.
+- **Progress and Rewards**: RP (Replate Points), health streaks, weekly reports, and ERC-721 badges.
 - **Paid Basket Insights**: Personalized Basket Insights unlocked with a `$0.05 USDC` x402 payment on Base Mainnet.
-- **Weekly Leaderboard**: Top 100 users can share the weekly leaderboard; receipt submissions do not charge USDC.
-- **Quest Previews**: Weekly quest progress is currently off-chain and does not promise tokens, RP, or USDC.
 
 ---
 
@@ -177,15 +175,12 @@ API resolution works like this in both frontends:
 | `/api/signals/product/{canonicalProductId}` | `GET` | Soon / Yakında; signal API currently closed. |
 | `/api/signals/category/{category}` | `GET` | Soon / Yakında; signal API currently closed. |
 | `/api/signals/merchant/{merchantId}` | `GET` | Soon / Yakında; signal API currently closed. |
+| `/api/signals/market` | `GET` | Anonymous product and category unit-price statistics over 30 complete UTC days, grouped by currency/unit; no receipt or account required (`$0.01 USDC`). Groups require 20 receipts and 5 contributors; insufficient data returns 409 without settlement. |
 | `/.well-known/agent.json` | `GET` | Agent discovery card with x402 and endpoint metadata. |
 | `/openapi.json` | `GET` | OpenAPI discovery document with prices, schemas, and authorization rules. |
 | `/.well-known/agent-card.json` | `GET` | Alternate agent card route. |
-| `/api/leaderboard` | `GET` | Fetches the top RP earners. |
-| `/api/user/:address` | `GET` | Returns user summary, streaks, reports, and pool state. |
-| `/api/check-in` | `POST` | Records a daily user check-in. |
-| `/api/quests/:address` | `GET` | Returns the current off-chain weekly quest preview/progress. |
+| `/api/user/:address` | `GET` | Returns user summary, streaks and the current week report. |
 | `/api/meta/nonce/:address` | `GET` | Returns the current EIP-712 nonce. |
-| `/api/meta/checkin-sig` | `POST` | Relays a signed check-in transaction. |
 | `/api/meta/receipt-sig` | `POST` | Relays a signed receipt transaction with `receiptHash`. |
 
 The advanced paid report exposes `report.verification`: the receipt hash, canonical line items, scores, `lineItemDigest`, and `sourceCommitment`. Hashes use SHA-256 with the `sorted-object-keys-v1` canonicalization.
@@ -193,6 +188,13 @@ The advanced paid report exposes `report.verification`: the receipt hash, canoni
 ---
 
 ## x402 Agent Quickstart
+
+For general-purpose anonymous statistics, use `GET /api/signals/market` with no
+body or query parameters. It returns product/category mean and median observed
+unit prices without exposing individual receipts or wallets. The existing
+receipt-specific APIs below retain their owner restrictions. See
+[Bazaar setup and Market activation](backend/BAZAAR.md) for schemas, data
+thresholds, validation and listing steps.
 
 Agents can call the paid endpoint with the official x402 fetch client. The wrapper
 automatically handles the `402 Payment Required` response, signs the payment, retries

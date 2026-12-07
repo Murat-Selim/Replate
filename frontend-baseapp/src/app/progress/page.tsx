@@ -2,28 +2,24 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BookmarkCheck, Bookmark, Crown, Leaf, Loader2, MessageCircle, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { BookmarkCheck, Bookmark, Leaf, Loader2, MessageCircle, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import Shell from "@/components/Shell";
 import AccountGate from "@/components/AccountGate";
 import { MEAL_GROUP_META } from "@/components/MealPlateBreakdown";
 import type { MealGroup } from "@/lib/intelligence";
 import { deleteMeal, listMeals, updateMeal, weeklyProgress, type MealRecord, type WeeklyProgress } from "@/lib/nutrition";
 import { useSession } from "@/lib/session";
-import { formatDate, useBilling } from "@/lib/useBilling";
+import { formatDate } from "@/lib/useUsage";
 
 function Weekly() {
     const { authFetch } = useSession();
-    const { isPlus, loading: billingLoading } = useBilling();
     const [progress, setProgress] = useState<WeeklyProgress | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!isPlus) return;
         weeklyProgress(authFetch).then(setProgress).catch((err) => setError(err instanceof Error ? err.message : "Weekly progress is unavailable."));
-    }, [authFetch, isPlus]);
+    }, [authFetch]);
 
-    if (billingLoading) return null;
-    if (!isPlus) return <div className="rounded-3xl border border-[#00E36E]/15 bg-[#0c1310]/90 p-6"><p className="flex items-center gap-2 font-black text-white"><Crown size={18} className="text-[#00E36E]" />Weekly progress is part of Replate Plus</p><p className="mt-2 text-sm text-[#8c9790]">See your average balance, plant variety and one focus for next week. <Link href="/plus" className="font-bold text-[#00E36E] underline">See Plus</Link></p></div>;
     if (error) return <p className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-200">{error}</p>;
     if (!progress) return <Loader2 className="mx-auto animate-spin text-[#00E36E]" />;
     const change = progress.balanceChange;
@@ -71,7 +67,7 @@ function Journey() {
                         <span className="w-14 text-3xl font-black text-[#00E36E]">{meal.result.balanceScore}</span>
                         <div className="min-w-0">
                             <p className="truncate font-bold text-white">{meal.result.items?.slice(0, 4).map((item) => item.name).join(", ") || meal.result.insight}</p>
-                            <p className="text-xs text-[#8c9790]">{formatDate(meal.createdAt)} · {meal.access === "plus" ? "Plus" : "Pay-per-meal"}{meal.corrected ? " · corrected" : ""}</p>
+                            <p className="text-xs text-[#8c9790]">{formatDate(meal.createdAt)} · Pay-per-meal{meal.corrected ? " · corrected" : ""}</p>
                         </div>
                     </div>
                     <div className="flex gap-2">

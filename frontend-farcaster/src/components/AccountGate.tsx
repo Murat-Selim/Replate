@@ -1,0 +1,24 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useConnect } from "wagmi";
+import { KeyRound, Loader2, Wallet } from "lucide-react";
+import { useSession } from "@/lib/session";
+
+const card = "mx-auto max-w-xl rounded-3xl border border-[#22D97A]/15 bg-[#131C20]/90 p-8 text-center";
+const button = "mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#22D97A] px-5 py-3 font-black text-[#0B1114] transition hover:bg-[#35F08C] disabled:opacity-50";
+
+/** Requires a connected wallet and a sign-in (free signature). */
+export default function AccountGate({ children, feature }: { children: ReactNode; feature: string }) {
+    const { address, token, signIn, signingIn } = useSession();
+    const { connect, connectors } = useConnect();
+
+    if (!address) {
+        const connector = connectors.find((entry) => entry.id === "farcasterMiniApp") || connectors[0];
+        return <div className={card}><Wallet size={34} className="mx-auto text-[#22D97A]" /><h2 className="mt-4 text-2xl font-black text-white">Connect your wallet</h2><p className="mt-2 leading-7 text-[#A6B0B5]">{feature} is tied to your wallet. Your meals and conversations stay private in Replate, never onchain.</p><button className={button} onClick={() => connector && connect({ connector })}><Wallet size={18} />Connect wallet</button></div>;
+    }
+    if (!token) {
+        return <div className={card}><KeyRound size={34} className="mx-auto text-[#22D97A]" /><h2 className="mt-4 text-2xl font-black text-white">Sign in to continue</h2><p className="mt-2 leading-7 text-[#A6B0B5]">Sign a message to prove this wallet is yours. It is free, sends no transaction and moves no funds.</p><button className={button} disabled={signingIn} onClick={() => signIn().catch(() => undefined)}>{signingIn ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}Sign in with wallet</button></div>;
+    }
+    return <>{children}</>;
+}

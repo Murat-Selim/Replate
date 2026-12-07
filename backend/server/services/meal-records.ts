@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { getDatabasePool } from "../db.js";
-import { activeSubscription } from "./billing.js";
-import { MealPaymentError, mealImageHash } from "./meal-payment.js";
+import { MealPaymentError } from "./meal-payment.js";
 import { MEAL_GROUPS, scoreMeal, type MealAnalysisResult, type MealGroup } from "./meal-analysis.js";
 
 export const MEAL_MODEL_VERSION = "meal-v2";
@@ -34,7 +32,7 @@ export function mealHighlights(result: MealAnalysisResult): MealHighlights {
 export interface MealRecord {
   id: string;
   createdAt: string;
-  access: "single" | "plus";
+  access: "single";
   status: string;
   note: string;
   saved: boolean;
@@ -68,72 +66,6 @@ export async function recordSingleAnalysis(input: { wallet: string; paymentIdent
   );
   const { rows } = await pool.query("SELECT id FROM meal_analyses WHERE payment_identifier = $1", [input.paymentIdentifier]);
   return String(rows[0].id);
-}
-
-/**
- * Plus analysis: no per-meal payment. The first request for a photo in a membership period
- * uses one allowance; retries and failures of that same photo never use another.
- */
-export async function runPlusMealAnalysis(
-  wallet: string,
-  input: { imageBase64: string; note?: string },
-  analyze: (note: string) => Promise<MealAnalysisResult>,
-): Promise<MealRecord | null> {
-  const imageHash = mealImageHash(input.imageBase64);
-  const note = cleanNote(input.note);
-  const pool = getDatabasePool();
-  const client = await pool.connect();
-  let id: string;
-  try {
-    await client.query("BEGIN");
-    const subscription = await activeSubscription(wallet, client);
-    if (!subscription) throw new MealPaymentError("Replate Plus is not active. Pay 0.01 USDC for this meal or activate Plus.", 402, "PLUS_REQUIRED");
-    const inserted = await client.query(
-      `INSERT INTO meal_analyses (user_wallet, image_hash, access, subscription_id, status, user_note, model_version)
-       VALUES ($1, $2, 'plus', $3, 'pending', $4, $5)
-       ON CONFLICT (subscription_id, image_hash) WHERE access = 'plus' DO NOTHING RETURNING id`,
-      [wallet, imageHash, subscription.id, note, MEAL_MODEL_VERSION],
-    );
-    if (inserted.rows[0]) {
-      const used = await client.query(
-        "UPDATE subscriptions SET analyses_used = analyses_used + 1 WHERE id = $1 AND analyses_used < analysis_limit RETURNING id",
-        [subscription.id],
-      );
-      if (!used.rows[0]) {
-        throw new MealPaymentError(`You have used all ${subscription.analysisLimit} Plus analyses for this period. Nothing was charged.`, 429, "PLUS_LIMIT_REACHED");
-      }
-      id = String(inserted.rows[0].id);
-    } else {
-      const { rows } = await client.query("SELECT id FROM meal_analyses WHERE subscription_id = $1 AND image_hash = $2 AND access = 'plus'", [subscription.id, imageHash]);
-      id = String(rows[0].id);
-    }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally { client.release(); }
-
-  const current = await pool.query("SELECT * FROM meal_analyses WHERE id = $1 AND user_wallet = $2", [id, wallet]);
-  if (current.rows[0]?.status === "completed") return toRecord(current.rows[0]);
-  if (current.rows[0]?.status === "deleted") throw new MealPaymentError("You deleted the analysis of this photo. Choose another photo.", 410, "ANALYSIS_DELETED");
-  const claim = randomUUID();
-  const claimed = await pool.query(
-    `UPDATE meal_analyses SET status = 'processing', claim = $2, started_at = NOW(), attempts = attempts + 1
-     WHERE id = $1 AND (status IN ('pending', 'failed') OR (status = 'processing' AND started_at < NOW() - INTERVAL '90 seconds'))
-     RETURNING id`, [id, claim],
-  );
-  if (!claimed.rows.length) return null;
-  try {
-    const result = await analyze(note || current.rows[0]?.user_note || "");
-    const { rows } = await pool.query(
-      `UPDATE meal_analyses SET status = 'completed', result = $3, completed_at = NOW(), claim = NULL
-       WHERE id = $1 AND claim = $2 RETURNING *`, [id, claim, result],
-    );
-    return rows[0] ? toRecord(rows[0]) : null;
-  } catch (error) {
-    await pool.query("UPDATE meal_analyses SET status = 'failed', claim = NULL WHERE id = $1 AND claim = $2", [id, claim]).catch(() => undefined);
-    throw error;
-  }
 }
 
 export async function listMeals(wallet: string, options: { savedOnly?: boolean; limit?: number } = {}): Promise<MealRecord[]> {

@@ -1,10 +1,7 @@
 import { ethers, Wallet, Contract } from "ethers";
-import fs from "fs";
-import path from "path";
 import { REPLATE_QUEST_ABI, CONTRACT_ADDRESS, CONTRACT_CONSTANTS } from "../../src/lib/contract.js";
 import { BASE_MAINNET_CHAIN_ID } from "../../src/lib/network.js";
 import { runtimeConfig } from "../config.js";
-import { getDatabasePool } from "../db.js";
 
 // ─── Sabitler ─────────────────────────────────────────────────────────
 // FIX: Duplicate'di, modül seviyesine taşındı
@@ -18,7 +15,6 @@ const RPC_LIST: string[] = [
   "https://base.meowrpc.com",
 ].filter(Boolean) as string[];
 
-const CONTRACT_DEPLOY_BLOCK = 47849426;
 
 const RECEIPT_TYPES = {
   SubmitReceipt: [
@@ -45,44 +41,6 @@ let wallet: Wallet | null = null;
 let contract: Contract | null = null;
 let currentRpcIndex = 0;
 
-// ─── User discovery cache (1 saatlik TTL) ────────────────────────────
-// FIX: discoverUsersFromLogs her leaderboard refresh'te Basescan'a istek
-// atıyordu. Artık 1 saatlik cache ile korunuyor.
-interface UsersCache {
-  addresses: string[];
-  timestamp: number;
-}
-let usersCache: UsersCache | null = null;
-const USERS_CACHE_TTL = 60 * 60 * 1000; // 1 saat
-const SECONDS_PER_WEEK = 7 * 24 * 60 * 60;
-
-const USERS_FILE = path.join(process.cwd(), "users.json");
-
-export function saveUser(address: string): void {
-  if (!address) return;
-  const normalized = address.toLowerCase();
-  try {
-    let list: string[] = [];
-    if (fs.existsSync(USERS_FILE)) {
-      const content = fs.readFileSync(USERS_FILE, "utf8");
-      list = JSON.parse(content);
-    }
-    if (!list.includes(normalized)) {
-      list.push(normalized);
-      fs.writeFileSync(USERS_FILE, JSON.stringify(list, null, 2), "utf8");
-      console.log(`👤 User saved to users.json: ${normalized}`);
-      // Cache'i geçersiz kıl ki yeni kullanıcı hemen leaderboard'a girsin
-      clearUsersCache();
-    }
-  } catch (error) {
-    console.warn("⚠️ Failed to save user to users.json:", error);
-  }
-}
-
-export function clearUsersCache(): void {
-  usersCache = null;
-}
-
 // ─── Interfaces ───────────────────────────────────────────────────────
 interface ReceiptSubmission {
   user: string;
@@ -101,27 +59,6 @@ interface ContractResult {
   daysCovered: number;
   txHash: string;
   badgeMinted: boolean;
-}
-
-export interface LeaderboardEntry {
-  address: string;
-  totalPoints: number;
-  level: number;
-  streak: number;
-  hasBadge: boolean;
-  totalCheckIns: number;
-  receiptCount: number;
-  weeklyPoints: number;
-}
-
-export interface PoolStatus {
-  weeklyPool: number;
-  devFund: number;
-  currentPhase: number;
-}
-
-export function getCurrentWeekNumber(now = Date.now()): number {
-  return Math.floor(now / 1000 / SECONDS_PER_WEEK);
 }
 
 // ─── Provider yardımcıları ────────────────────────────────────────────
@@ -220,8 +157,6 @@ export async function submitReceiptToContract(
   }
 
   try {
-    // Başarılı olursa diye hemen veri tabanına kaydet
-    saveUser(data.user);
     return await withRetry(async (c) => {
       console.log("📊 Submitting to contract:", {
         user: data.user,
@@ -296,116 +231,6 @@ export async function submitReceiptToContract(
   }
 }
 
-// ─── Check-in ─────────────────────────────────────────────────────────
-export async function submitCheckIn(
-  userAddress: string
-): Promise<{ success: boolean; pointsEarned: number }> {
-  const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
-  const privateKey = process.env.VALIDATOR_PRIVATE_KEY || process.env.PRIVATE_KEY;
-
-  if (!rpcUrl || !privateKey) {
-    assertWriteConfiguration();
-  }
-
-  try {
-    saveUser(userAddress);
-    return await withRetry(async (c) => {
-      let lastDay = 0;
-      try {
-        lastDay = Number(await c.lastCheckInDay(userAddress) || 0);
-      } catch {
-        console.warn("⚠️ Could not fetch lastCheckInDay, proceeding anyway");
-      }
-
-      const today = Math.floor(Date.now() / 1000 / 86400);
-      if (lastDay >= today) throw new Error("Already checked in today");
-
-      console.log(`🔗 Check-in for ${userAddress}...`);
-
-      const txRequest = await c.checkIn.populateTransaction(userAddress);
-      // FIX: BUILDER_CODE_SUFFIX artık modül sabiti
-      txRequest.data = txRequest.data + BUILDER_CODE_SUFFIX;
-
-      if (!wallet) throw new Error("Wallet not initialized");
-
-      const tx = await wallet.sendTransaction(txRequest);
-      console.log(`📤 Check-in tx: ${tx.hash}`);
-      await tx.wait();
-      console.log(`✅ Check-in confirmed for ${userAddress}`);
-
-      return { success: true, pointsEarned: 1 };
-    });
-  } catch (error: any) {
-    console.error("❌ Check-in failed:", error);
-    let message = error?.message || "Check-in failed";
-    if (message.includes("BAD_DATA") || message.includes("decode")) {
-      message = "Blockchain connection issue. Please try again later.";
-    }
-    throw new Error(message);
-  }
-}
-
-// ─── Week finalization ────────────────────────────────────────────────
-// FIX: withRetry eklendi — daha önce retry yoktu
-export async function finalizeUserWeek(
-  userAddress: string
-): Promise<{ success: boolean; newStreak: number }> {
-  const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
-  const privateKey = process.env.VALIDATOR_PRIVATE_KEY || process.env.PRIVATE_KEY;
-
-  if (!rpcUrl || !privateKey) assertWriteConfiguration();
-
-  try {
-    return await withRetry(async (c) => {
-      const tx = await c.finalizeWeek(userAddress);
-      const receipt = await tx.wait();
-
-      const event = receipt.logs.find((log: { topics: string[] }) =>
-        log.topics[0] ===
-        ethers.id("WeekFinalized(address,uint256,uint256,uint256)")
-      );
-
-      if (event) {
-        const decoded = ethers.AbiCoder.defaultAbiCoder().decode(
-          ["uint256", "uint256", "uint256"],
-          event.data
-        );
-        return { success: true, newStreak: Number(decoded[2]) };
-      }
-
-      return { success: true, newStreak: 0 };
-    });
-  } catch (error) {
-    console.error("❌ Week finalization failed:", error);
-    throw error;
-  }
-}
-
-// ─── Weekly reward distribution ───────────────────────────────────────
-// FIX: withRetry eklendi — para dağıtan fonksiyon retry'sız kalmamalı
-export async function distributeWeeklyRewards(
-  topUsers: string[],
-  shares: bigint[]
-): Promise<{ success: boolean; totalDistributed: bigint }> {
-  const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
-  const privateKey = process.env.VALIDATOR_PRIVATE_KEY || process.env.PRIVATE_KEY;
-
-  if (!rpcUrl || !privateKey) {
-    assertWriteConfiguration();
-  }
-
-  try {
-    return await withRetry(async (c) => {
-      const tx = await c.distributeWeeklyRewards(topUsers, shares);
-      await tx.wait();
-      return { success: true, totalDistributed: BigInt(0) };
-    });
-  } catch (error) {
-    console.error("❌ Reward distribution failed:", error);
-    throw error;
-  }
-}
-
 // ─── User summary ─────────────────────────────────────────────────────
 export async function getUserSummary(userAddress: string) {
   const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
@@ -451,211 +276,6 @@ export async function getUserSummary(userAddress: string) {
   }
 }
 
-// ─── User discovery ────────────────────────────────────────────────────
-//
-// Strateji:
-//  1) users.json (Local cache) → Kaydedilmiş kullanıcıları anında okur
-//  2) Tenderly Public RPC (getLogs) → Ücretsiz ve limitsiz büyük aralık sorgular
-//  3) Alchemy / Public RPC fallback (Daha küçük aralıklar)
-//
-async function discoverUsersFromLogs(): Promise<string[]> {
-  // 1 saatlik cache
-  if (usersCache && Date.now() - usersCache.timestamp < USERS_CACHE_TTL) {
-    console.log(`📋 User cache hit: ${usersCache.addresses.length} users`);
-    return usersCache.addresses;
-  }
-
-  const contractAddr = (process.env.CONTRACT_ADDRESS || CONTRACT_ADDRESS).toLowerCase();
-  const users = new Set<string>();
-
-  const receiptTopic = ethers.id("ReceiptSubmitted(address,uint8,uint8,uint256,uint256,uint16)");
-  const checkInTopic = ethers.id("CheckedIn(address,uint256,uint256,uint256)");
-
-  // ── 0. Local database (users.json) ──
-  try {
-    if (fs.existsSync(USERS_FILE)) {
-      const content = fs.readFileSync(USERS_FILE, "utf8");
-      const list = JSON.parse(content);
-      if (Array.isArray(list)) {
-        for (const addr of list) {
-          users.add(addr.toLowerCase());
-        }
-        console.log(`📋 Loaded ${list.length} users from users.json`);
-      }
-    }
-  } catch (err) {
-    console.warn("⚠️ Failed to read users.json:", err);
-  }
-
-  // ── 1. Tenderly Public RPC getLogs (limitsiz ve ücretsiz) ──
-  try {
-    console.log("📡 Discovering users via Tenderly public RPC getLogs...");
-    const readProvider = new ethers.JsonRpcProvider("https://base.gateway.tenderly.co");
-    const latestBlock = await readProvider.getBlockNumber();
-    const logs = await readProvider.getLogs({
-      address: contractAddr,
-      topics: [[receiptTopic, checkInTopic]],
-      fromBlock: CONTRACT_DEPLOY_BLOCK,
-      toBlock: latestBlock,
-    });
-
-    console.log(`📡 Tenderly returned ${logs.length} logs`);
-
-    for (const log of logs) {
-      if (log.topics[1]) {
-        const addr = ethers.getAddress("0x" + log.topics[1].slice(26)).toLowerCase();
-        users.add(addr);
-        // Yeni bulunan kullanıcıyı lokal veritabanına kaydet
-        saveUser(addr);
-      }
-    }
-    console.log(`✅ Tenderly discovered ${users.size} total unique users`);
-  } catch (e: any) {
-    console.warn("⚠️ Tenderly log discovery failed, trying fallback...", e.message || e);
-    // Fallback: public RPC
-    const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
-    if (rpcUrl) {
-      try {
-        const readProvider = buildProvider(rpcUrl);
-        const latestBlock = await readProvider.getBlockNumber();
-        const logs = await readProvider.getLogs({
-          address: contractAddr,
-          topics: [[receiptTopic, checkInTopic]],
-          fromBlock: CONTRACT_DEPLOY_BLOCK,
-          toBlock: latestBlock,
-        }).catch(() => []);
-        for (const log of logs) {
-          if (log.topics[1]) {
-            users.add(ethers.getAddress("0x" + log.topics[1].slice(26)).toLowerCase());
-          }
-        }
-      } catch (fallbackErr) {
-        // noop
-      }
-    }
-  }
-
-  if (process.env.DATABASE_URL) {
-    try {
-      const result = await getDatabasePool().query<{ wallet_address: string }>("SELECT wallet_address FROM users");
-      for (const row of result.rows) users.add(row.wallet_address.toLowerCase());
-    } catch (error) {
-      console.warn("Database user discovery failed:", error instanceof Error ? error.message : error);
-    }
-  }
-  const addresses = Array.from(users);
-  console.log(`✅ Total unique users discovered: ${addresses.length}`);
-
-  usersCache = { addresses, timestamp: Date.now() };
-  return addresses;
-}
-
-// ─── Leaderboard ──────────────────────────────────────────────────────
-export async function getLeaderboard(
-  limit: number = 100,
-  weekNumber: number = getCurrentWeekNumber()
-): Promise<LeaderboardEntry[]> {
-  const rpcUrl = process.env.RPC_URL || process.env.BASE_RPC_URL;
-
-  if (!rpcUrl) {
-    if (runtimeConfig.allowMockContract) return getMockLeaderboard(limit);
-    throw new Error("Blockchain read service is not configured");
-  }
-
-  try {
-    const readProvider = buildProvider(rpcUrl);
-    const contractAddr = process.env.CONTRACT_ADDRESS || CONTRACT_ADDRESS;
-    const c = new Contract(contractAddr, REPLATE_QUEST_ABI, readProvider);
-
-    const addresses = await discoverUsersFromLogs();
-    console.log(`📡 Fetching leaderboard for ${addresses.length} users...`);
-
-    if (addresses.length === 0) return [];
-
-    const BATCH = 10;
-    const entries: LeaderboardEntry[] = [];
-
-    for (let i = 0; i < addresses.length; i += BATCH) {
-      const batch = addresses.slice(i, i + BATCH);
-      const results = await Promise.allSettled(
-        batch.map(async (addr) => {
-          const [summary, weekReport] = await Promise.all([
-            c.getUserSummary(addr),
-            c.weeklyReports(addr, weekNumber),
-          ]);
-
-          const totalPoints = Number(
-            summary?._totalPoints || summary?.[0] || 0
-          );
-          const weeklyPoints = Number(
-            weekReport?.totalPoints ?? weekReport?.weekPoints ?? weekReport?.[0] ?? 0
-          );
-          if (weeklyPoints === 0) return null;
-
-          return {
-            address: addr,
-            totalPoints,
-            level: Number(summary?._level || summary?.[1] || 0),
-            streak: Number(
-              summary?._receiptStreak ||
-              summary?.[2] ||
-              summary?._checkInStreak ||
-              summary?.[3] ||
-              0
-            ),
-            hasBadge: !!(summary?._hasBadge ?? summary?.[6] ?? false),
-            totalCheckIns: Number(summary?._totalCheckIns || summary?.[4] || 0),
-            receiptCount: Number(summary?._receiptCount || summary?.[5] || 0),
-            weeklyPoints,
-          } as LeaderboardEntry;
-        })
-      );
-
-      for (const r of results) {
-        if (r.status === "fulfilled" && r.value !== null) {
-          entries.push(r.value);
-        }
-      }
-    }
-
-    console.log(`✅ Leaderboard: ${entries.length} active users`);
-
-    return entries
-      .sort((a, b) => b.weeklyPoints - a.weeklyPoints)
-      .slice(0, limit);
-  } catch (error: any) {
-    console.error("❌ Leaderboard fetch failed:", error.message || error);
-    throw error;
-  }
-}
-
-// ─── User rank ────────────────────────────────────────────────────────
-export async function getUserRank(
-  userAddress: string
-): Promise<LeaderboardEntry | null> {
-  try {
-    const c = getContract();
-    const [summary, report] = await Promise.all([
-      c.getUserSummary(userAddress),
-      c.getCurrentWeekReport(userAddress),
-    ]);
-
-    return {
-      address: userAddress,
-      totalPoints: Number(summary?._totalPoints || 0),
-      level: Number(summary?._level || 0),
-      streak: Number(summary?._receiptStreak || 0),
-      hasBadge: !!summary?._hasBadge,
-      totalCheckIns: Number(summary?._totalCheckIns || 0),
-      receiptCount: Number(summary?._receiptCount || 0),
-      weeklyPoints: Number(report?.weekPoints ?? report?.[0] ?? 0),
-    };
-  } catch (error) {
-    console.warn("⚠️ Failed to get user rank:", error);
-    return null;
-  }
-}
-
 // ─── Week report ──────────────────────────────────────────────────────
 export async function getUserWeekReport(userAddress: string) {
   try {
@@ -670,72 +290,6 @@ export async function getUserWeekReport(userAddress: string) {
   } catch (error) {
     console.warn("⚠️ Failed to get week report:", error);
     return { weekPoints: 0, receiptCount: 0, avgHealthScore: 0, avgNutritionScore: 0 };
-  }
-}
-
-// ─── Pool status ──────────────────────────────────────────────────────
-export async function isQuestXpClaimed(
-  userAddress: string,
-  questId: string,
-  weekKey: string
-): Promise<boolean> {
-  if (!process.env.VALIDATOR_PRIVATE_KEY && !process.env.PRIVATE_KEY) return false;
-  try {
-    const claimId = ethers.keccak256(
-      ethers.AbiCoder.defaultAbiCoder().encode(
-        ["address", "bytes32", "bytes32"],
-        [userAddress, ethers.id(questId), ethers.id(weekKey)]
-      )
-    );
-    return Boolean(await getContract().questXpClaimed(claimId));
-  } catch (error) {
-    console.warn("⚠️ Failed to read quest claim status:", error);
-    return false;
-  }
-}
-
-export async function claimQuestXp(
-  userAddress: string,
-  questId: string,
-  weekKey: string,
-  amount: number
-): Promise<{ success: boolean; txHash: string; amount: number }> {
-  try {
-    return await withRetry(async (c) => {
-      const txRequest = await c.claimQuestXp.populateTransaction(
-        userAddress,
-        ethers.id(questId),
-        ethers.id(weekKey),
-        amount
-      );
-      txRequest.data = txRequest.data + BUILDER_CODE_SUFFIX;
-
-      if (!wallet) throw new Error("Wallet not initialized");
-      const tx = await wallet.sendTransaction(txRequest);
-      await tx.wait();
-      return { success: true, txHash: tx.hash, amount };
-    });
-  } catch (error: any) {
-    const message = error?.message || "Quest XP claim failed";
-    if (message.includes("Quest XP already claimed")) {
-      throw new Error("Quest XP already claimed");
-    }
-    throw new Error(message);
-  }
-}
-
-export async function getPoolStatus(): Promise<PoolStatus> {
-  try {
-    const c = getContract();
-    const status = await c.getPoolStatus();
-    return {
-      weeklyPool: Number(status?.[0] || 0),
-      devFund: Number(status?.[1] || 0),
-      currentPhase: Number(status?.[2] || 0),
-    };
-  } catch (error) {
-    console.warn("⚠️ Failed to get pool status:", error);
-    return { weeklyPool: 0, devFund: 0, currentPhase: 0 };
   }
 }
 
@@ -784,16 +338,6 @@ function mockContractResponse(data: ReceiptSubmission): ContractResult {
   };
 }
 
-function getMockLeaderboard(limit: number): LeaderboardEntry[] {
-  return [
-    { address: "0x1234567890abcdef1234567890abcdef12345678", totalPoints: 12500, level: 25, streak: 8, hasBadge: true, totalCheckIns: 30, receiptCount: 15, weeklyPoints: 120 },
-    { address: "0x2345678901abcdef2345678901abcdef23456789", totalPoints: 10200, level: 20, streak: 5, hasBadge: true, totalCheckIns: 20, receiptCount: 10, weeklyPoints: 95 },
-    { address: "0x3456789012abcdef3456789012abcdef34567890", totalPoints: 8500, level: 17, streak: 3, hasBadge: true, totalCheckIns: 15, receiptCount: 8, weeklyPoints: 60 },
-    { address: "0x4567890123abcdef4567890123abcdef45678901", totalPoints: 7200, level: 14, streak: 2, hasBadge: false, totalCheckIns: 10, receiptCount: 5, weeklyPoints: 40 },
-    { address: "0x5678901234abcdef5678901234abcdef56789012", totalPoints: 6500, level: 13, streak: 1, hasBadge: false, totalCheckIns: 5, receiptCount: 3, weeklyPoints: 20 },
-  ].slice(0, limit);
-}
-
 // ─── Meta-Transaction (EIP-712) Functions ─────────────────────────────
 
 /**
@@ -811,51 +355,6 @@ export async function getUserNonce(userAddress: string): Promise<number> {
 }
 
 /**
- * Submit a check-in with EIP-712 signature (meta-transaction)
- * The user signs off-chain, backend relays the tx
- */
-export async function submitCheckInWithSig(
-  userAddress: string,
-  deadline: number,
-  signature: string
-): Promise<{ success: boolean; pointsEarned: number; txHash: string }> {
-  try {
-    saveUser(userAddress);
-    return await withRetry(async (c) => {
-      console.log(`🔗 CheckInWithSig for ${userAddress}...`);
-
-      const txRequest = await c.checkInWithSig.populateTransaction(
-        userAddress,
-        deadline,
-        signature
-      );
-      // Append Builder Code suffix
-      txRequest.data = txRequest.data + BUILDER_CODE_SUFFIX;
-
-      if (!wallet) throw new Error("Wallet not initialized");
-
-      const tx = await wallet.sendTransaction(txRequest);
-      console.log(`📤 CheckInWithSig tx: ${tx.hash}`);
-      await tx.wait();
-      console.log(`✅ CheckInWithSig confirmed for ${userAddress}`);
-
-      return { success: true, pointsEarned: 1, txHash: tx.hash };
-    });
-  } catch (error: any) {
-    console.error("❌ CheckInWithSig failed:", error);
-    let message = error?.message || "Check-in with signature failed";
-    if (message.includes("Invalid signature")) {
-      message = "Invalid signature. Please sign the message again.";
-    } else if (message.includes("Signature expired")) {
-      message = "Signature expired. Please sign again.";
-    } else if (message.includes("Already checked in today")) {
-      message = "Already checked in today";
-    }
-    throw new Error(message);
-  }
-}
-
-/**
  * Sign the validator attestation; the user's wallet submits the transaction.
  */
 export async function getReceiptValidatorSignature(
@@ -866,7 +365,6 @@ export async function getReceiptValidatorSignature(
   nonce: string
 ): Promise<string> {
   try {
-    saveUser(data.user);
     return await withRetry(async (c) => {
       if (!wallet) throw new Error("Wallet not initialized");
       const currentNonce = await c.nonces(data.user);
