@@ -3,6 +3,7 @@ import { INTELLIGENCE_PRICING, runtimeConfig } from "../config.js";
 import { x402Configured } from "../services/x402.js";
 import { MEAL_DESCRIPTION, MEAL_INPUT_EXAMPLE, MEAL_INPUT_SCHEMA, MEAL_RESPONSE_EXAMPLE, MEAL_RESPONSE_SCHEMA } from "../services/meal-discovery.js";
 import { INTELLIGENCE_DISCOVERY } from "../services/intelligence-discovery.js";
+import { MARKET_DESCRIPTION, MARKET_INPUT_SCHEMA, MARKET_RESPONSE_EXAMPLE, MARKET_RESPONSE_SCHEMA } from "../services/market-discovery.js";
 
 const router = Router();
 type Method = "GET" | "POST";
@@ -56,6 +57,7 @@ const capabilities: Capability[] = [
     { name: "txHash", in: "json", required: true, description: "Confirmed USDC transfer bound to this photo." },
     { name: "payerAddress", in: "json", required: true, description: "Wallet sending the USDC transfer." },
   ], output: ["data.detectedLabels", "data.components", "data.balanceScore", "data.insight", "data.recommendation", "data.plate", "data.items", "data.missingGroups", "data.diversity"] },
+  { id: "marketStatistics", name: "Anonymous Market Statistics", method: "GET", path: "/api/signals/market", description: MARKET_DESCRIPTION, price: INTELLIGENCE_PRICING.marketStatistics, status: "live", input: [], output: ["data.period", "data.products", "data.categories", "data.privacy"], authorization: "Any verified x402 payer; no Replate registration or receipt ownership required." },
   { id: "spendingBreakdown", name: "Spending Breakdown", method: "GET", path: "/api/intelligence/spending/me", description: "Return receipt totals, category amounts and 30-day category-share changes grouped by currency, including food and household totals, for the paying wallet.", price: INTELLIGENCE_PRICING.spendingBreakdown, status: "live", input: [], output: ["currencies"] },
   { id: "receiptSpendingBreakdown", name: "Receipt Spending Breakdown", method: "GET", path: "/api/intelligence/spending/receipt/{receiptId}", description: "Return priced-item spending totals and category shares for one verified receipt only, in the receipt currency.", price: INTELLIGENCE_PRICING.receiptSpendingBreakdown, status: "live", input: receiptPathInput("receiptId"), output: ["receiptId", "currencyCode", "pricedItemsTotal", "pricedItemCount", "categories"] },
   { id: "basket", name: "Basket Intelligence", method: "GET", path: "/api/intelligence/basket/{receiptId}", description: "Summarize the verified basket composition and balance.", price: INTELLIGENCE_PRICING.basket, status: "live", input: receiptPathInput("receiptId"), output: ["basketScore", "basketDiversity", "healthyItemRatio", "fruitVegRatio", "categories"] },
@@ -130,6 +132,15 @@ function endpointDescription(capability: Capability): Record<string, unknown> {
     responses["202"] = { description: "The same paid analysis is processing; poll with the same txHash." };
     responses["409"] = { description: "The USDC transfer is not confirmed yet." };
   }
+  if (capability.id === "marketStatistics") {
+    operation["x-authorization"] = capability.authorization;
+    operation["x-input-schema"] = MARKET_INPUT_SCHEMA;
+    const responses = operation.responses as Record<string, unknown>;
+    responses["200"] = { description: "Anonymous, receipt-weighted price statistics by currency and unit.",
+      content: { "application/json": { schema: MARKET_RESPONSE_SCHEMA, example: MARKET_RESPONSE_EXAMPLE } } };
+    responses["409"] = { description: "No group meets the 20-receipt and 5-contributor thresholds; no USDC payment is settled." };
+    responses["503"] = { description: "Market statistics or payments are unavailable; no USDC payment is settled." };
+  }
   const metadata = INTELLIGENCE_DISCOVERY[capability.id];
   if (metadata) {
     const discovery = metadata.discovery;
@@ -153,7 +164,7 @@ function agentManifest(origin: string) {
     description: "Replate Intelligence APIs on Base.",
     url: origin,
     version: "1.0.0",
-    capabilities: ["x402", "agent-native"],
+    capabilities: ["x402", "agent-native", "market-statistics"],
     x402: { enabled: x402Configured, facilitator: payment.facilitator, network: payment.network, asset: "USDC", assetAddress: payment.asset, builderCode: payment.builderCode },
     agenticWallets: { compatible: true, skills: ["search-for-service", "pay-for-service"], installCommand: "npx skills add coinbase/agentic-wallet-skills" },
     endpoints: publicCapabilities.map((capability) => ({
@@ -166,7 +177,7 @@ function agentManifest(origin: string) {
       output: capability.output,
       authorization: capability.authorization,
     })),
-    tags: ["food", "nutrition", "vision", "x402", "agent-native"],
+    tags: ["market-statistics", "food", "nutrition", "prices", "x402", "agent-native"],
     builderCode: payment.builderCode,
     openapiUrl: `${origin}/openapi.json`,
   };
@@ -198,8 +209,8 @@ function openApiDocument(origin: string) {
     info: {
       title: "Replate Intelligence API",
       version: "1.0.0",
-      description: "Paid receipt, personal, and aggregate commerce intelligence for autonomous agents.",
-      "x-guidance": "Meal Analysis uses a normal USDC transfer and is excluded from x402 discovery. Private receipt and wallet endpoints remain documented for their owners, with x-bazaar-discoverable=false. Other live paid endpoints return a 402 challenge; pay the listed USDC amount on Base Mainnet and retry with PAYMENT-SIGNATURE.",
+      description: "Meal analysis, anonymous market statistics and owner-authorized receipt intelligence for autonomous agents.",
+      "x-guidance": "Public x402 discovery advertises Anonymous Market Statistics. Meal Analysis uses a normal USDC transfer. Private receipt and wallet endpoints remain documented for their owners, with x-bazaar-discoverable=false. Other live paid endpoints return a 402 challenge; pay the listed USDC amount on Base Mainnet and retry with PAYMENT-SIGNATURE. Market Statistics returns 409 without settlement if no cohort is large enough.",
     },
     servers: [{ url: origin }],
     paths: Object.fromEntries(capabilities.map((capability) => [capability.path, endpointDescription(capability)])),
@@ -226,7 +237,7 @@ router.get("/.well-known/agent-card.json", (req: Request, res: Response) => {
       id: capability.id,
       name: capability.name,
       description: capability.description,
-      tags: ["food", "nutrition", "vision", "x402"],
+      tags: capability.id === "marketStatistics" ? ["market-statistics", "food", "prices", "anonymous", "x402"] : ["meal-analysis", "food", "nutrition", "vision", "x402"],
       examples: [`Use ${capability.method} ${capability.path}.`],
       inputModes: ["application/json"],
       outputModes: ["application/json"],

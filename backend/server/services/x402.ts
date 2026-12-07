@@ -4,7 +4,7 @@ import { RequestHandler } from "express";
 import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient, type RouteConfig } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
-import { bazaarResourceServerExtension, declareBuilderCodeExtension } from "@x402/extensions";
+import { bazaarResourceServerExtension, declareBuilderCodeExtension, declareDiscoveryExtension } from "@x402/extensions";
 import { createCdpFacilitatorClient, getCdpExtensionRegistrations } from "@coinbase/cdp-sdk/x402";
 import type { SettleContext, SettleFailureContext, SettleResultContext } from "@x402/core/types";
 import { INTELLIGENCE_PRICING, runtimeConfig } from "../config.js";
@@ -13,6 +13,7 @@ import { receiptPriceIssues } from "./receipt-analysis.js";
 import { buildAdvancedReceiptReport, findReceipt, hasAdvancedReceiptBinding, type AdvancedReceiptReport } from "./intelligence-data.js";
 import { buildCategorySignal, buildProductSignal, MIN_SIGNAL_SAMPLE_SIZE, saveCategorySignal, saveProductSignal } from "./signal-engine.js";
 import { INTELLIGENCE_DISCOVERY } from "./intelligence-discovery.js";
+import { MARKET_DESCRIPTION, MARKET_INPUT_SCHEMA, MARKET_RESPONSE_EXAMPLE, MARKET_RESPONSE_SCHEMA } from "./market-discovery.js";
 
 export const X402_ROUTE = "POST /api/intelligence/advanced";
 export const x402Configured = Boolean(
@@ -22,7 +23,7 @@ export const x402Configured = Boolean(
 export type PaidResourceType =
   | "advanced_receipt" | "basket_intelligence" | "receipt_product_prices"
   | "behavior_intelligence"
-  | "product_signal" | "category_signal" | "merchant_signal" | "spending_breakdown" | "receipt_spending_breakdown";
+  | "product_signal" | "category_signal" | "merchant_signal" | "market_statistics" | "spending_breakdown" | "receipt_spending_breakdown";
 
 interface PaymentRequestBody {
   receiptId?: string | number;
@@ -79,6 +80,9 @@ function requestResource(context: SettleContext): PaidResourceRequest | null {
   if (method === "POST" && path === "/api/intelligence/advanced") {
     return { resourceType: "advanced_receipt", resourceId: String(body.receiptId || ""), endpoint, receiptId: String(body.receiptId || ""), receiptHash: body.receiptHash, userAddress: body.userAddress };
   }
+  if (method === "GET" && path === "/api/signals/market") {
+    return { resourceType: "market_statistics", resourceId: "market-statistics-v1", endpoint };
+  }
 
   const receiptPricesMatch = path.match(/^\/api\/intelligence\/price\/receipt\/(\d+)$/);
   if (method === "GET" && receiptPricesMatch) {
@@ -107,6 +111,7 @@ function isReceiptResource(resourceType: PaidResourceType): boolean {
 
 async function validateResource(client: any, resource: PaidResourceRequest, payer: string) {
   if (resource.resourceType === "merchant_signal") throw new Error("Merchant signals are not available until merchant normalization is populated");
+  if (resource.resourceType === "market_statistics") return { userWallet: payer };
 
   if (isReceiptResource(resource.resourceType)) {
     if (!/^\d+$/.test(resource.receiptId || "")) throw new Error("A verified receipt ID is required");
@@ -339,8 +344,19 @@ export function createX402Middleware(): RequestHandler | null {
 
   const intelligenceRoute = (price: { usd: string; atomic: string }, id: string): RouteConfig =>
     routeConfig(price, INTELLIGENCE_DISCOVERY[id].description);
+  const market = routeConfig(INTELLIGENCE_PRICING.marketStatistics, MARKET_DESCRIPTION);
+  market.serviceName = "Replate Intelligence";
+  market.tags = ["market-statistics", "food", "prices", "anonymous", "analytics"];
+  market.extensions = {
+    ...market.extensions,
+    ...declareDiscoveryExtension({
+      input: {}, inputSchema: MARKET_INPUT_SCHEMA,
+      output: { example: MARKET_RESPONSE_EXAMPLE, schema: MARKET_RESPONSE_SCHEMA },
+    }),
+  };
   const routes = {
     [X402_ROUTE]: intelligenceRoute(INTELLIGENCE_PRICING.advancedReceipt, "advancedReceipt"),
+    "GET /api/signals/market": market,
     "GET /api/intelligence/basket/:receiptId": intelligenceRoute(INTELLIGENCE_PRICING.basket, "basket"),
     "GET /api/intelligence/price/receipt/:receiptId": intelligenceRoute(INTELLIGENCE_PRICING.productPrice, "productPrice"),
     "GET /api/intelligence/spending/receipt/:receiptId": intelligenceRoute(INTELLIGENCE_PRICING.receiptSpendingBreakdown, "receiptSpendingBreakdown"),

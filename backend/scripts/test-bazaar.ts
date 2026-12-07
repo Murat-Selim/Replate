@@ -22,12 +22,27 @@ let rejectSignature = false;
 let queries = 0;
 let nonce = 0;
 let registerStranger = false;
+let marketAvailable = true;
+let marketUnavailable = false;
 const payments = new Map<string, { id: string; receipt_id: unknown; resource_type: unknown; resource_id: unknown;
   user_wallet: unknown; payment_status: string; source_snapshot: unknown; source_commitment: unknown }>();
 const features = { health_score: 75, nutrition_score: 72, healthy_item_ratio: 1, basket_diversity: 1,
   processed_food_ratio: 0, fruit_veg_ratio: 1, protein_ratio: 0, total_items: 1, healthy_items: 1, unhealthy_items: 0, fruit_veg_grams: 150 };
 const query = async (sql: string, params: unknown[] = []) => {
   queries++;
+  if (sql.includes("WITH receipt_prices")) {
+    if (marketUnavailable) throw new Error("Synthetic database outage");
+    assert(sql.includes("GROUP BY") && sql.includes("currency_code, price_unit"), "currencies and units cannot be mixed");
+    assert(sql.includes("HAVING COUNT(DISTINCT receipt_id) >= $3 AND COUNT(DISTINCT user_id) >= $4"));
+    assert(sql.includes("ri.normalization_confidence >= 0.8"));
+    assert(sql.includes("r.total_spent_source = 'receipt_total'"));
+    assert(sql.includes("r.verified_at < ($2::date::timestamp AT TIME ZONE 'UTC')"));
+    assert.deepEqual(params.slice(2), [20, 5]);
+    assert.equal((Date.parse(String(params[1])) - Date.parse(String(params[0]))) / 86400000, 30);
+    return { rows: marketAvailable ? [{ product_id: "42", display_name: "Example apples", category: "produce",
+      currency_code: "TRY", price_unit: "kg", receipt_count: "25", contributor_count: "5",
+      average_unit_price: "45.5000", median_unit_price: "44.0000", user_wallet: owner, receipt_hash: hash }] : [] };
+  }
   if (sql.includes("FROM receipts r JOIN users")) {
     if ((params[1] && params[1] !== owner) || (params[2] && params[2] !== hash) || params[0] !== "1") return { rows: [] };
     return { rows: [{ id: "1", receipt_hash: hash, wallet_address: owner, health_score: 75, nutrition_score: 72,
@@ -109,12 +124,14 @@ try {
   console.log("Loaded x402 middleware for offline Bazaar checks.");
   const { default: intelligence } = await import("../server/routes/intelligence.js");
   const { default: discovery } = await import("../server/routes/agent-discovery.js");
+  const { default: signals } = await import("../server/routes/signals.js");
   const app = express();
   app.set("trust proxy", 1);
   app.use(express.json());
   app.use(createX402Middleware()!);
   app.use(discovery);
   app.use("/api/intelligence", intelligence);
+  app.use("/api/signals", signals);
   apiServer = createServer(app);
   const origin = await listen(apiServer);
   const spec = await (await fetch(origin + "/openapi.json")).json();
@@ -122,6 +139,7 @@ try {
     ["POST", "/api/intelligence/advanced", "100000"], ["GET", "/api/intelligence/basket/1", "40000"],
     ["GET", "/api/intelligence/price/receipt/1", "30000"], ["GET", "/api/intelligence/spending/receipt/1", "50000"],
     ["GET", "/api/intelligence/behavior/me", "50000"], ["GET", "/api/intelligence/spending/me", "50000"],
+    ["GET", "/api/signals/market", "10000"],
   ];
   const unpaidMeal = await fetch(origin + "/api/analyze-meal", { method: "POST" });
   assert.equal(unpaidMeal.status, 404, "Meal must bypass the x402 middleware");
@@ -171,7 +189,7 @@ try {
     assert.match(required.resource.url, /^https:/);
     assert(required.extensions["builder-code"], "all payment routes preserve builder attribution");
     const bazaar = required.extensions.bazaar;
-    if (path === "/api/analyze-meal") {
+    if (path === "/api/signals/market") {
       assert(bazaar);
       assert.equal(bazaar.info.input.method, method);
       const valid = validateDiscoveryExtension(bazaar);
@@ -179,6 +197,38 @@ try {
     } else assert.equal(bazaar, undefined, "private resources are excluded from Bazaar discovery");
     assert(!JSON.stringify(required).includes("Private example apple"));
   }
+  // Public aggregates work for an unregistered payer and never return source identities.
+  const market = await request("GET", "/api/signals/market", stranger);
+  const marketBody = await market.response.json();
+  assert.equal(market.response.status, 200);
+  assert.equal(market.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(marketBody.data.products[0].canonicalProductId, "42");
+  assert.equal(marketBody.data.products[0].averageUnitPrice, 45.5);
+  assert.equal(marketBody.data.categories[0].category, "produce");
+  for (const secret of [owner, hash, "user_wallet", "receipt_hash", "contributor_count"]) {
+    assert(!JSON.stringify(marketBody).includes(secret), `aggregate leaked ${secret}`);
+  }
+  const marketSchema = spec.paths["/api/signals/market"].get.responses["200"].content["application/json"].schema;
+  const marketExtension = declareDiscoveryExtension({ output: { schema: marketSchema, example: marketBody } }).bazaar;
+  assert(marketExtension.info.input.type === "http");
+  marketExtension.info.input.method = "GET";
+  const marketValidation = validateDiscoveryExtension(marketExtension);
+  assert(marketValidation.valid, JSON.stringify(marketValidation.errors));
+  const beforeEmpty = settlements;
+  marketAvailable = false;
+  const emptyMarket = await request("GET", "/api/signals/market", stranger);
+  assert.equal(emptyMarket.response.status, 409);
+  assert.equal((await emptyMarket.response.json()).errorCode, "INSUFFICIENT_MARKET_DATA");
+  assert.equal(settlements, beforeEmpty, "empty aggregates cannot charge a payer");
+  marketAvailable = true;
+  marketUnavailable = true;
+  const unavailableMarket = await request("GET", "/api/signals/market", stranger);
+  assert.equal(unavailableMarket.response.status, 503);
+  assert.equal(settlements, beforeEmpty, "failed aggregate queries cannot charge a payer");
+  marketUnavailable = false;
+  const filteredMarket = await request("GET", "/api/signals/market?wallet=" + owner, stranger);
+  assert.equal(filteredMarket.response.status, 400);
+  assert.equal(settlements, beforeEmpty, "custom cohorts are rejected without payment");
   for (const path of ["/api/intelligence/basket/1", "/api/intelligence/price/receipt/1", "/api/intelligence/spending/receipt/1", "/api/intelligence/behavior/me", "/api/intelligence/spending/me"]) {
     const before: number = settlements;
     const denied = await request("GET", path, stranger);
@@ -216,6 +266,9 @@ try {
   rejectSignature = false;
   assert.equal(settlements, beforeInvalid);
   failSettlement = true;
+  const failedMarket = await request("GET", "/api/signals/market", stranger);
+  assert(failedMarket.response.status >= 400);
+  assert(!JSON.stringify(await failedMarket.response.json()).includes("Example apples"), "unsettled market data is not delivered");
   const failed = await request("GET", "/api/intelligence/price/receipt/1", owner);
   assert(failed.response.status >= 400);
   assert(!JSON.stringify(await failed.response.json()).includes("Private example apple"), "settlement failure discards the buffered private response");
@@ -224,18 +277,19 @@ try {
   assert(!JSON.stringify(await failedAdvanced.response.json()).includes("Private example apple"));
   const manifest = await (await fetch(origin + "/.well-known/agent.json")).json();
   const card = await (await fetch(origin + "/.well-known/agent-card.json")).json();
-  assert.deepEqual(manifest.endpoints.map((endpoint: { path: string }) => endpoint.path), []);
-  assert.deepEqual(card.skills.map((skill: { id: string }) => skill.id), []);
+  assert.deepEqual(manifest.endpoints.map((endpoint: { path: string }) => endpoint.path), ["/api/signals/market"]);
+  assert.deepEqual(card.skills.map((skill: { id: string }) => skill.id), ["marketStatistics"]);
   assert.equal(card.x402.amountAtomic, manifest.endpoints[0]?.payment.amountAtomic || "100000");
   assert.equal(spec.paths["/api/analyze-meal"].post["x-bazaar-discoverable"], false);
   assert.equal(spec.paths["/api/analyze-meal"].post["x-payment-method"], "erc20-transfer");
   assert.equal(spec.paths["/api/analyze-meal"].post.x402, undefined);
-  for (const [method, path] of routes.filter(([, path]) => path !== "/api/analyze-meal")) {
+  assert.equal(spec.paths["/api/signals/market"].get["x-bazaar-discoverable"], true);
+  for (const [method, path] of routes.filter(([, path]) => path !== "/api/signals/market")) {
     assert.equal(spec.paths[path.replace(/\/1$/, "/{receiptId}")][method.toLowerCase()]["x-bazaar-discoverable"], false);
   }
   assert(spec.paths["/api/intelligence/advanced"].post.responses["200"].content["application/json"].schema.properties.report.properties.recommendations);
   assert(!Object.keys(spec.paths).some((path) => /recommendations?$/.test(path)), "no removed recommendation route is invented");
-  console.log("Bazaar checks passed: only Meal is advertised, all seven paid routes work, private owner isolation and settlement checks pass.");
+  console.log("Bazaar checks passed: Meal uses a direct transfer; Market and private x402 routes work, anonymous market and private owner settlement checks pass.");
 } finally {
   globalThis.fetch = originalFetch;
   Pool.prototype.connect = originalConnect;

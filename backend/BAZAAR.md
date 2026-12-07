@@ -3,15 +3,18 @@
 > Meal Analysis now uses a normal 0.01 USDC transfer on Base and is excluded from x402/Bazaar discovery. See [Meal payments](MEAL_PAYMENTS.md).
 
 Discovery uses the installed `@x402/extensions` 2.22 SDK and the existing x402 v2
-CDP Facilitator on Base mainnet. No API route, price, payment asset or facilitator
-is replaced. All examples in the public discovery metadata are synthetic.
+CDP Facilitator on Base mainnet. Market Statistics adds a general-purpose GET
+resource at 0.01 USDC; existing routes and prices are preserved. All examples in
+the public discovery metadata are synthetic.
 
 ## Public discovery resources
 
 | Method | Existing route | USDC / successful call | Authorization |
 | --- | --- | --- | --- |
+| GET | `/api/signals/market` | 0.01 | Any x402 payer; no receipt or Replate registration |
 
-Meal Analysis is no longer published in the x402 public agent manifest or agent card. Its description, input/output schemas and synthetic
+Market Statistics declares `extensions.bazaar` and appears in the public agent
+manifest and agent card. Their descriptions, input/output schemas and synthetic
 examples use `declareDiscoveryExtension`. Barcode is excluded from this scope;
 its existing application route is unchanged. Product, Category and Merchant
 Signals remain coming soon / 501 and are not advertised as working services.
@@ -20,14 +23,70 @@ Advanced Receipt, Basket, Receipt Prices, Receipt Spending and personal Behavior
 and Spending keep their existing routes, x402 prices, payment verification,
 owner restrictions and private cache headers. They do not declare Bazaar
 metadata. `/openapi.json` retains their owner-facing documentation with
-`x-bazaar-discoverable: false`; Meal is marked false and uses normal USDC transfers.
+`x-bazaar-discoverable: false`; only current public x402 operations are marked true; Meal is marked false.
 Recommendations remain part of existing reports, with no separate endpoint.
 
-## Meal Analysis
+## Anonymous Market Statistics (general-purpose GET)
 
-For the current normal-transfer flow, quote endpoint, photo commitment and retries, see [MEAL_PAYMENTS.md](MEAL_PAYMENTS.md). No x402 payment signature is accepted.
+```http
+GET https://replate-backend61.vercel.app/api/signals/market
+```
 
-## Legacy Meal listing process (historical)
+- Price: **0.01 USDC per successful call**, Base mainnet (`eip155:8453`).
+- No body, query parameters, receipt ID, wallet history or Replate account.
+- Returns product and spending-category groups with `currencyCode`, `priceUnit`,
+  `receiptCount`, `averageUnitPrice` and `medianUnitPrice`.
+- Each group requires **20 distinct receipts and 5 distinct contributors**.
+  Wallets, individual receipt IDs/hashes, stores, timestamps and raw receipt
+  lines are never returned. Contributor IDs/counts remain internal.
+- Uses the previous 30 complete UTC receipt dates, excluding receipts verified
+  after the end of that window. Arbitrary date/cohort filters are rejected.
+- Only observations with a known currency/unit, positive finite unit price,
+  printed receipt total, known spending category and normalization confidence
+  of at least 0.8 are eligible. Duplicate lines in one receipt are averaged
+  before the group mean/median; they cannot inflate the receipt threshold.
+- Groups never combine currencies or units. Each array returns at most 100
+  groups, ordered by receipt count and then group identity.
+- These are receipt-weighted observations of catalog products/package variants,
+  not live store quotes or a fixed-basket inflation index. Category means can
+  change with the product mix; no price-momentum claim is made.
+- If both arrays are empty, returns `409 / INSUFFICIENT_MARKET_DATA` without
+  settling a payment. Database failures return 503 without settlement.
+- OpenAPI and Bazaar provide matching schemas and a synthetic example. An
+  unsigned request always returns the 402 discovery challenge before any data query.
+
+### Activate the GET resource after deployment
+
+1. Deploy the backend and check the unsigned GET response for 402,
+   `PAYMENT-REQUIRED`, HTTPS `resource.url`, and a GET `extensions.bazaar` block.
+2. Validate the public resource without making a payment:
+
+   ```http
+   POST https://api.cdp.coinbase.com/platform/v2/x402/validate
+   Content-Type: application/json
+
+   {"resource":"https://replate-backend61.vercel.app/api/signals/market","method":"GET"}
+   ```
+
+3. Once real data meets the cohort thresholds, complete one successful paid
+   GET through the CDP Facilitator. The buyer must preserve the discovery
+   extension in its payment payload. A 409 or validation success does not
+   activate the listing. Never insert synthetic observations into production
+   to bypass the thresholds.
+4. Check `EXTENSION-RESPONSES` and Coinbase discovery search as described below.
+   The new route is listed separately from the existing Meal resource.
+
+## Public Meal Analysis
+
+- Resource: `https://replate-backend61.vercel.app/api/analyze-meal`
+- Method: `POST`, JSON body: `{ "imageBase64": "<base64 meal photo>" }`
+- Price: **0.01 USDC per successful call**, Base mainnet (`eip155:8453`).
+- No receipt ID, receipt verification or Replate registration is required.
+- Returns estimated food groups, visible foods, plate shares, plant diversity,
+  balance score and a practical suggestion. No exact calories or medical assessment.
+- Input/output schemas and examples: `/openapi.json`.
+
+## Meal listing process
 
 1. Deploy the changes. On Vercel, system environment variables must be enabled
    (`VERCEL=1`) so Express trusts the platform proxy and advertises HTTPS.
@@ -88,7 +147,7 @@ Sources:
   after successful settlement. The retry endpoint still requires the original
   settled entitlement.
 - Offline checks: `node node_modules/tsx/dist/cli.mjs scripts/test-bazaar.ts`.
-  Covers all seven v2 402 declarations, Meal's Bazaar schema, absence of Bazaar
+  At that audit, it covered all seven v2 402 declarations, Meal's Bazaar schema, absence of Bazaar
   metadata on private routes, Meal-only public manifests, owner response schemas,
   wrong owner/hash/payer, unregistered and registered stranger wallets, rejected
   signatures, first-call settlement, failed-settlement response privacy and
@@ -105,7 +164,22 @@ Sources:
   block 52688839, successful receipt and matching 0.01 USDC transfer to the
   configured recipient. No new mainnet payment was made for this audit.
 
-Meal is no longer in the x402 listing scope. The Meal audit notes above describe its historical integration. No activation payments for private
+Only Meal was in the 2026-10-16 listing scope. No activation payments for private
 receipt or wallet APIs are needed. If public aggregate Signals are implemented
 later, their data quality, privacy and successful CDP settlement must be verified
 before claiming a listing. Validation alone does not perform a payment.
+
+## Market verification — 2026-10-20
+
+- The current deployed agent manifest and Coinbase search were checked read-only:
+  only `/api/analyze-meal` was listed before this change.
+- The new aggregation query was run read-only against the configured PostgreSQL
+  database. It executed successfully; **zero product and zero category groups**
+  met the thresholds. Market cannot complete its first successful paid call
+  until enough eligible observations exist.
+- Run `npm run test:bazaar` for local mock-facilitator checks, including Market's
+  GET discovery schema, unregistered payer access, output identity isolation,
+  no settlement for empty/unavailable data or custom cohorts, settlement-failure
+  response suppression, and the existing private-owner regressions.
+- Deployment and a real mainnet activation payment have not been performed by
+  this change. Payment requires explicit approval of the 0.01 USDC charge.
