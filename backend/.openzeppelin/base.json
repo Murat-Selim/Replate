@@ -5633,200 +5633,200 @@
             "offset": 0,
             "slot": "0",
             "type": "t_enum(Phase)5490",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:34"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:35"
           },
           {
             "label": "validator",
             "offset": 1,
             "slot": "0",
             "type": "t_address",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:76"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:77"
           },
           {
             "label": "pendingValidator",
             "offset": 0,
             "slot": "1",
             "type": "t_address",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:77"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:77"
           },
           {
             "label": "devWallet",
             "offset": 0,
             "slot": "2",
             "type": "t_address",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:79"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:79"
           },
           {
             "label": "pendingDevWallet",
             "offset": 0,
             "slot": "3",
             "type": "t_address",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:79"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:79"
           },
           {
             "label": "usdc",
             "offset": 0,
             "slot": "4",
             "type": "t_contract(IERC20)2982",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:79"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:80"
           },
           {
             "label": "nextTokenId",
             "offset": 0,
             "slot": "5",
             "type": "t_uint256",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:80"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:80"
           },
           {
             "label": "weeklyPool",
             "offset": 0,
             "slot": "6",
             "type": "t_uint256",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:84"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:84"
           },
           {
             "label": "devFund",
             "offset": 0,
             "slot": "7",
             "type": "t_uint256",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:85"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:85"
           },
           {
             "label": "receipts",
             "offset": 0,
             "slot": "8",
             "type": "t_mapping(t_address,t_array(t_struct(Receipt)5514_storage)dyn_storage)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:106"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:106"
           },
           {
             "label": "totalPoints",
             "offset": 0,
             "slot": "9",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:108"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:108"
           },
           {
             "label": "streak",
             "offset": 0,
             "slot": "10",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:109"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:109"
           },
           {
             "label": "hasBadge",
             "offset": 0,
             "slot": "11",
             "type": "t_mapping(t_address,t_bool)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:110"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:110"
           },
           {
             "label": "weeklyReports",
             "offset": 0,
             "slot": "12",
             "type": "t_mapping(t_address,t_mapping(t_uint256,t_struct(WeeklyReport)5542_storage))",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:111"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:111"
           },
           {
             "label": "weekDistributed",
             "offset": 0,
             "slot": "13",
             "type": "t_mapping(t_uint256,t_bool)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:116"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:116"
           },
           {
             "label": "weekFinalized",
             "offset": 0,
             "slot": "14",
             "type": "t_mapping(t_address,t_mapping(t_uint256,t_bool))",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:117"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:117"
           },
           {
             "label": "lastReceiptDay",
             "offset": 0,
             "slot": "15",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:120"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:120"
           },
           {
             "label": "lastCheckInDay",
             "offset": 0,
             "slot": "16",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:125"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:126"
           },
           {
             "label": "checkInStreak",
             "offset": 0,
             "slot": "17",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:128"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:129"
           },
           {
             "label": "totalCheckIns",
             "offset": 0,
             "slot": "18",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:131"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:131"
           },
           {
             "label": "FEE",
             "offset": 0,
             "slot": "19",
             "type": "t_uint256",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:135"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:135"
           },
           {
             "label": "usedReceiptHashes",
             "offset": 0,
             "slot": "20",
             "type": "t_mapping(t_bytes32,t_bool)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:136"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:137"
           },
           {
             "label": "questXpClaimed",
             "offset": 0,
             "slot": "21",
             "type": "t_mapping(t_bytes32,t_bool)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:138"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:138"
           },
           {
             "label": "lastFinalizedWeek",
             "offset": 0,
             "slot": "22",
             "type": "t_mapping(t_address,t_uint256)",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:139"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:139"
           },
           {
             "label": "badgeBaseURI",
             "offset": 0,
             "slot": "23",
             "type": "t_string_storage",
-            "contract": "ReplateQuest",
-            "src": "contracts\\ReplateQuest.sol:141"
+            "contract": "ReplateQuestOld",
+            "src": "contracts\\ReplateQuestOld.sol:141"
           }
         ],
         "types": {
@@ -5997,7 +5997,7 @@
             "numberOfBytes": "8"
           },
           "t_array(t_struct(Receipt)5514_storage)dyn_storage": {
-            "label": "struct ReplateQuest.Receipt[]",
+            "label": "struct ReplateQuestOld.Receipt[]",
             "numberOfBytes": "32"
           },
           "t_contract(IERC20)2982": {
@@ -6005,7 +6005,7 @@
             "numberOfBytes": "20"
           },
           "t_enum(Phase)5490": {
-            "label": "enum ReplateQuest.Phase",
+            "label": "enum ReplateQuestOld.Phase",
             "members": [
               "FREE",
               "PAID"
@@ -6013,7 +6013,7 @@
             "numberOfBytes": "1"
           },
           "t_mapping(t_address,t_array(t_struct(Receipt)5514_storage)dyn_storage)": {
-            "label": "mapping(address => struct ReplateQuest.Receipt[])",
+            "label": "mapping(address => struct ReplateQuestOld.Receipt[])",
             "numberOfBytes": "32"
           },
           "t_mapping(t_address,t_mapping(t_uint256,t_bool))": {
@@ -6021,7 +6021,7 @@
             "numberOfBytes": "32"
           },
           "t_mapping(t_address,t_mapping(t_uint256,t_struct(WeeklyReport)5542_storage))": {
-            "label": "mapping(address => mapping(uint256 => struct ReplateQuest.WeeklyReport))",
+            "label": "mapping(address => mapping(uint256 => struct ReplateQuestOld.WeeklyReport))",
             "numberOfBytes": "32"
           },
           "t_mapping(t_bytes32,t_bool)": {
@@ -6033,11 +6033,11 @@
             "numberOfBytes": "32"
           },
           "t_mapping(t_uint256,t_struct(WeeklyReport)5542_storage)": {
-            "label": "mapping(uint256 => struct ReplateQuest.WeeklyReport)",
+            "label": "mapping(uint256 => struct ReplateQuestOld.WeeklyReport)",
             "numberOfBytes": "32"
           },
           "t_struct(Receipt)5514_storage": {
-            "label": "struct ReplateQuest.Receipt",
+            "label": "struct ReplateQuestOld.Receipt",
             "members": [
               {
                 "label": "timestamp",
@@ -6103,6 +6103,678 @@
             "numberOfBytes": "96"
           },
           "t_struct(WeeklyReport)5542_storage": {
+            "label": "struct ReplateQuestOld.WeeklyReport",
+            "members": [
+              {
+                "label": "totalPoints",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "receiptCount",
+                "type": "t_uint8",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "avgHealthScore",
+                "type": "t_uint8",
+                "offset": 1,
+                "slot": "1"
+              },
+              {
+                "label": "avgNutritionScore",
+                "type": "t_uint8",
+                "offset": 2,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint16": {
+            "label": "uint16",
+            "numberOfBytes": "2"
+          },
+          "t_uint8": {
+            "label": "uint8",
+            "numberOfBytes": "1"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.Nonces": [
+            {
+              "contract": "NoncesUpgradeable",
+              "label": "_nonces",
+              "type": "t_mapping(t_address,t_uint256)",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\NoncesUpgradeable.sol:17",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.EIP712": [
+            {
+              "contract": "EIP712Upgradeable",
+              "label": "_hashedName",
+              "type": "t_bytes32",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\cryptography\\EIP712Upgradeable.sol:39",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "EIP712Upgradeable",
+              "label": "_hashedVersion",
+              "type": "t_bytes32",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\cryptography\\EIP712Upgradeable.sol:41",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "EIP712Upgradeable",
+              "label": "_name",
+              "type": "t_string_storage",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\cryptography\\EIP712Upgradeable.sol:43",
+              "offset": 0,
+              "slot": "2"
+            },
+            {
+              "contract": "EIP712Upgradeable",
+              "label": "_version",
+              "type": "t_string_storage",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\cryptography\\EIP712Upgradeable.sol:44",
+              "offset": 0,
+              "slot": "3"
+            }
+          ],
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\ReentrancyGuardUpgradeable.sol:40",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Pausable": [
+            {
+              "contract": "PausableUpgradeable",
+              "label": "_paused",
+              "type": "t_bool",
+              "src": "@openzeppelin\\contracts-upgradeable\\utils\\PausableUpgradeable.sol:21",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.ERC721": [
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_name",
+              "type": "t_string_storage",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:27",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_symbol",
+              "type": "t_string_storage",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:30",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_owners",
+              "type": "t_mapping(t_uint256,t_address)",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:32",
+              "offset": 0,
+              "slot": "2"
+            },
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_balances",
+              "type": "t_mapping(t_address,t_uint256)",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:34",
+              "offset": 0,
+              "slot": "3"
+            },
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_tokenApprovals",
+              "type": "t_mapping(t_uint256,t_address)",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:36",
+              "offset": 0,
+              "slot": "4"
+            },
+            {
+              "contract": "ERC721Upgradeable",
+              "label": "_operatorApprovals",
+              "type": "t_mapping(t_address,t_mapping(t_address,t_bool))",
+              "src": "@openzeppelin\\contracts-upgradeable\\token\\ERC721\\ERC721Upgradeable.sol:38",
+              "offset": 0,
+              "slot": "5"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin\\contracts-upgradeable\\proxy\\utils\\Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin\\contracts-upgradeable\\proxy\\utils\\Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "7b8b5b343f0877d3692f254d268f7077bfacadd98c6cfcbdecccb56f8fac6108": {
+      "address": "0x0Cb2E0B1baf6Bb9C94466A3c71E2F81A3284FF02",
+      "txHash": "0x7203f0cca8a32e281795008c1c7b029d93920c153d9217842d956b315fa0b562",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "currentPhase",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_enum(Phase)5821",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:35"
+          },
+          {
+            "label": "validator",
+            "offset": 1,
+            "slot": "0",
+            "type": "t_address",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:77"
+          },
+          {
+            "label": "pendingValidator",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:78"
+          },
+          {
+            "label": "devWallet",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_address",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:79"
+          },
+          {
+            "label": "pendingDevWallet",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_address",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:81"
+          },
+          {
+            "label": "usdc",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_contract(IERC20)2982",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:81"
+          },
+          {
+            "label": "nextTokenId",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_uint256",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:82"
+          },
+          {
+            "label": "weeklyPool",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_uint256",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:88"
+          },
+          {
+            "label": "devFund",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_uint256",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:88"
+          },
+          {
+            "label": "receipts",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_mapping(t_address,t_array(t_struct(Receipt)5845_storage)dyn_storage)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:104"
+          },
+          {
+            "label": "totalPoints",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:106"
+          },
+          {
+            "label": "streak",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:107"
+          },
+          {
+            "label": "hasBadge",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:108"
+          },
+          {
+            "label": "weeklyReports",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_struct(WeeklyReport)5873_storage))",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:109"
+          },
+          {
+            "label": "weekDistributed",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_mapping(t_uint256,t_bool)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:115"
+          },
+          {
+            "label": "weekFinalized",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_bool))",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:117"
+          },
+          {
+            "label": "lastReceiptDay",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:118"
+          },
+          {
+            "label": "lastCheckInDay",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:121"
+          },
+          {
+            "label": "checkInStreak",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:123"
+          },
+          {
+            "label": "totalCheckIns",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:124"
+          },
+          {
+            "label": "mealAnalysisFee",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:134",
+            "renamedFrom": "FEE"
+          },
+          {
+            "label": "usedReceiptHashes",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_mapping(t_bytes32,t_bool)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:137"
+          },
+          {
+            "label": "questXpClaimed",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_mapping(t_bytes32,t_bool)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:138"
+          },
+          {
+            "label": "lastFinalizedWeek",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:140"
+          },
+          {
+            "label": "badgeBaseURI",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_string_storage",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:141"
+          },
+          {
+            "label": "totalMealAnalyses",
+            "offset": 0,
+            "slot": "24",
+            "type": "t_uint256",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:143"
+          },
+          {
+            "label": "mealAnalysisCount",
+            "offset": 0,
+            "slot": "25",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "ReplateQuest",
+            "src": "contracts\\ReplateQuest.sol:143"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_address,t_bool))": {
+            "label": "mapping(address => mapping(address => bool))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_address)": {
+            "label": "mapping(uint256 => address)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(EIP712Storage)676_storage": {
+            "label": "struct EIP712Upgradeable.EIP712Storage",
+            "members": [
+              {
+                "label": "_hashedName",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_hashedVersion",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "_name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "_version",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "3"
+              }
+            ],
+            "numberOfBytes": "128"
+          },
+          "t_struct(ERC721Storage)169_storage": {
+            "label": "struct ERC721Upgradeable.ERC721Storage",
+            "members": [
+              {
+                "label": "_name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_symbol",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "_owners",
+                "type": "t_mapping(t_uint256,t_address)",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "_balances",
+                "type": "t_mapping(t_address,t_uint256)",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "_tokenApprovals",
+                "type": "t_mapping(t_uint256,t_address)",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "_operatorApprovals",
+                "type": "t_mapping(t_address,t_mapping(t_address,t_bool))",
+                "offset": 0,
+                "slot": "5"
+              }
+            ],
+            "numberOfBytes": "192"
+          },
+          "t_struct(InitializableStorage)7_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(NoncesStorage)495_storage": {
+            "label": "struct NoncesUpgradeable.NoncesStorage",
+            "members": [
+              {
+                "label": "_nonces",
+                "type": "t_mapping(t_address,t_uint256)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(PausableStorage)549_storage": {
+            "label": "struct PausableUpgradeable.PausableStorage",
+            "members": [
+              {
+                "label": "_paused",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)613_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_struct(Receipt)5845_storage)dyn_storage": {
+            "label": "struct ReplateQuest.Receipt[]",
+            "numberOfBytes": "32"
+          },
+          "t_contract(IERC20)2982": {
+            "label": "contract IERC20",
+            "numberOfBytes": "20"
+          },
+          "t_enum(Phase)5821": {
+            "label": "enum ReplateQuest.Phase",
+            "members": [
+              "FREE",
+              "PAID"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_mapping(t_address,t_array(t_struct(Receipt)5845_storage)dyn_storage)": {
+            "label": "mapping(address => struct ReplateQuest.Receipt[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_bool))": {
+            "label": "mapping(address => mapping(uint256 => bool))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_struct(WeeklyReport)5873_storage))": {
+            "label": "mapping(address => mapping(uint256 => struct ReplateQuest.WeeklyReport))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_bool)": {
+            "label": "mapping(bytes32 => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_bool)": {
+            "label": "mapping(uint256 => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(WeeklyReport)5873_storage)": {
+            "label": "mapping(uint256 => struct ReplateQuest.WeeklyReport)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Receipt)5845_storage": {
+            "label": "struct ReplateQuest.Receipt",
+            "members": [
+              {
+                "label": "timestamp",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "healthScore",
+                "type": "t_uint8",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "nutritionScore",
+                "type": "t_uint8",
+                "offset": 1,
+                "slot": "1"
+              },
+              {
+                "label": "totalItems",
+                "type": "t_uint8",
+                "offset": 2,
+                "slot": "1"
+              },
+              {
+                "label": "healthyItems",
+                "type": "t_uint8",
+                "offset": 3,
+                "slot": "1"
+              },
+              {
+                "label": "unhealthyItems",
+                "type": "t_uint8",
+                "offset": 4,
+                "slot": "1"
+              },
+              {
+                "label": "fruitVegGrams",
+                "type": "t_uint16",
+                "offset": 5,
+                "slot": "1"
+              },
+              {
+                "label": "householdSize",
+                "type": "t_uint8",
+                "offset": 7,
+                "slot": "1"
+              },
+              {
+                "label": "daysCovered",
+                "type": "t_uint8",
+                "offset": 8,
+                "slot": "1"
+              },
+              {
+                "label": "pointsEarned",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              }
+            ],
+            "numberOfBytes": "96"
+          },
+          "t_struct(WeeklyReport)5873_storage": {
             "label": "struct ReplateQuest.WeeklyReport",
             "members": [
               {

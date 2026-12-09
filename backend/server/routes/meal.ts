@@ -19,7 +19,7 @@ router.get("/payment", async (_req, res) => {
 });
 
 /**
- * One meal analysis, paid by a verified 0.01 USDC Base transfer bound to the photo (txHash + payerAddress).
+ * One meal analysis, paid by a confirmed ReplateQuest.analyzeMeal(imageHash) transaction on Base (txHash + payerAddress).
  * Retries never charge twice.
  */
 export async function handleMealAnalysis(req: Request, res: Response) {
@@ -28,7 +28,7 @@ export async function handleMealAnalysis(req: Request, res: Response) {
   if (!imageBase64) return res.status(400).json({ success: false, error: "Meal image is required" });
 
   try {
-    if (!req.body?.txHash) throw new MealPaymentError("Pay 0.01 USDC for this meal", 402, "PAYMENT_REQUIRED");
+    if (!req.body?.txHash) throw new MealPaymentError("Pay 0.01 USDC for this meal with analyzeMeal", 402, "PAYMENT_REQUIRED");
 
     const txHash = String(req.body.txHash);
     const payerAddress = String(req.body?.payerAddress || "");

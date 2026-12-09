@@ -116,10 +116,10 @@ function endpointDescription(capability: Capability): Record<string, unknown> {
       required: true,
       content: { "application/json": { schema: MEAL_INPUT_SCHEMA, example: MEAL_INPUT_EXAMPLE } },
     };
-    operation["x-payment-method"] = "erc20-transfer";
+    operation["x-payment-method"] = "contract-call";
     operation["x-payment-info"] = { price: { mode: "fixed", currency: "USDC", amount: INTELLIGENCE_PRICING.mealAnalysis.usd },
       network: runtimeConfig.x402Network, asset: runtimeConfig.x402Asset,
-      payTo: process.env.MEAL_PAYMENT_TO?.trim() || runtimeConfig.x402PayTo, quoteUrl: "/api/analyze-meal/payment" };
+      contract: runtimeConfig.contractAddress, method: "analyzeMeal(bytes32 imageHash)", quoteUrl: "/api/analyze-meal/payment" };
     delete (operation.responses as Record<string, unknown>)["402"];
     const responses = operation.responses as Record<string, unknown>;
     responses["200"] = {

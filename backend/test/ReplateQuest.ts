@@ -13,8 +13,6 @@ declare global {
   };
 }
 
-const USDC_ADDRESS = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
-
 function packReceiptSignatures(userSignature: string, validatorSignature: string): string {
   return ethers.AbiCoder.defaultAbiCoder().encode(
     ["bytes", "bytes"],
@@ -24,21 +22,17 @@ function packReceiptSignatures(userSignature: string, validatorSignature: string
 
 type ReplateQuestContract = Contract & {
   acceptValidator: () => Promise<any>;
-  finalizeWeek: (user: string) => Promise<any>;
   pause: () => Promise<any>;
   unpause: () => Promise<any>;
-  setPhase: (phase: number) => Promise<any>;
   transferValidator: (newValidator: string) => Promise<any>;
   connect: (signer: HardhatEthersSigner) => ReplateQuestContract;
   validator: () => Promise<string>;
   devWallet: () => Promise<string>;
-  currentPhase: () => Promise<number>;
   paused: () => Promise<boolean>;
   pendingValidator: () => Promise<string>;
   hasBadge: (user: string) => Promise<boolean>;
   getUserSummary: (user: string) => Promise<any>;
   getCurrentWeekReport: (user: string) => Promise<any>;
-  getPoolStatus: () => Promise<any>;
 };
 
 describe("ReplateQuest", function () {
@@ -47,15 +41,17 @@ describe("ReplateQuest", function () {
   let user1: HardhatEthersSigner;
   let user2: HardhatEthersSigner;
   let devWallet: HardhatEthersSigner;
+  let usdc: any;
 
   beforeEach(async function () {
     [owner, user1, user2, devWallet] = await ethers.getSigners();
 
+    usdc = await (await ethers.getContractFactory("MockUSDC")).deploy();
     const ReplateQuestFactory = await ethers.getContractFactory("ReplateQuest");
-    
+
     const proxy = await upgrades.deployProxy(
       ReplateQuestFactory,
-      [USDC_ADDRESS, devWallet.address],
+      [await usdc.getAddress(), devWallet.address],
       { kind: "uups" }
     );
 
@@ -71,42 +67,8 @@ describe("ReplateQuest", function () {
       expect(await replate.devWallet()).to.equal(devWallet.address);
     });
 
-    it("should start in FREE phase", async function () {
-      expect(await replate.currentPhase()).to.equal(0);
-      expect(await (replate as any).FEE()).to.equal(500_000);
-    });
-  });
-
-  describe("claimQuestXp", function () {
-    it("awards quest XP once and only through the validator", async function () {
-      const questId = ethers.id("receipts-2");
-      const weekKey = ethers.id("2026-W33");
-
-      await expect(
-        (replate as any).claimQuestXp(user1.address, questId, weekKey, 8)
-      ).to.emit(replate, "QuestXpClaimed").withArgs(user1.address, questId, weekKey, 8);
-
-      expect(await (replate as any).totalPoints(user1.address)).to.equal(8);
-      const report = await (replate as any).getCurrentWeekReport(user1.address);
-      expect(report.weekPoints).to.equal(8);
-      await expect(
-        (replate as any).claimQuestXp(user1.address, questId, weekKey, 8)
-      ).to.be.revertedWith("Quest XP already claimed");
-      await expect(
-        (replate.connect(user1) as any).claimQuestXp(user1.address, ethers.id("health-65"), weekKey, 100)
-      ).to.be.revertedWith("Unauthorized");
-    });
-  });
-
-  describe("finalizeWeek", function () {
-    it("should reset streak when the finalized week is empty", async function () {
-      await ethers.provider.send("evm_increaseTime", [7 * 86400]);
-      await ethers.provider.send("evm_mine", []);
-
-      await replate.finalizeWeek(user1.address);
-
-      const summary = await replate.getUserSummary(user1.address);
-      expect(summary._receiptStreak).to.equal(0);
+    it("should charge 0.01 USDC per meal analysis", async function () {
+      expect(await (replate as any).mealAnalysisFee()).to.equal(10_000);
     });
   });
 
@@ -120,11 +82,6 @@ describe("ReplateQuest", function () {
       await replate.pause();
       await replate.unpause();
       expect(await replate.paused()).to.be.false;
-    });
-
-    it("should keep the contract permanently in FREE phase", async function () {
-      await expect(replate.setPhase(1)).to.be.revertedWith("Paid phase disabled");
-      expect(await replate.currentPhase()).to.equal(0);
     });
 
     it("should initiate validator transfer", async function () {
@@ -152,10 +109,45 @@ describe("ReplateQuest", function () {
       expect(report.weekPoints).to.equal(0);
     });
 
-    it("should return pool status", async function () {
-      const status = await replate.getPoolStatus();
-      expect(status._currentPhase).to.equal(0);
-      expect(status._weeklyPool).to.equal(0);
+  });
+
+  describe("analyzeMeal", function () {
+    const IMAGE_HASH = ethers.id("meal-photo");
+
+    beforeEach(async function () {
+      await usdc.mint(user1.address, 1_000_000);
+    });
+
+    it("charges the fee to devWallet and emits the request", async function () {
+      await usdc.connect(user1).approve(await replate.getAddress(), 10_000);
+      await expect((replate.connect(user1) as any).analyzeMeal(IMAGE_HASH))
+        .to.emit(replate, "MealAnalysisRequested")
+        .withArgs(user1.address, IMAGE_HASH, 1, 10_000);
+
+      expect(await usdc.balanceOf(devWallet.address)).to.equal(10_000);
+      expect(await usdc.balanceOf(await replate.getAddress())).to.equal(0);
+      expect(await (replate as any).mealAnalysisCount(user1.address)).to.equal(1);
+      expect(await (replate as any).totalMealAnalyses()).to.equal(1);
+    });
+
+    it("rejects a missing allowance, empty hash, pause and disabled fee", async function () {
+      await expect((replate.connect(user1) as any).analyzeMeal(IMAGE_HASH)).to.be.reverted;
+      await usdc.connect(user1).approve(await replate.getAddress(), 1_000_000);
+      await expect((replate.connect(user1) as any).analyzeMeal(ethers.ZeroHash)).to.be.revertedWith("Invalid image hash");
+
+      await replate.pause();
+      await expect((replate.connect(user1) as any).analyzeMeal(IMAGE_HASH)).to.be.reverted;
+      await replate.unpause();
+
+      await (replate as any).setMealAnalysisFee(0);
+      await expect((replate.connect(user1) as any).analyzeMeal(IMAGE_HASH)).to.be.revertedWith("Meal analysis disabled");
+    });
+
+    it("lets only the validator change the fee, capped at 1 USDC", async function () {
+      await expect((replate.connect(user1) as any).setMealAnalysisFee(1)).to.be.revertedWith("Unauthorized");
+      await expect((replate as any).setMealAnalysisFee(1_000_001)).to.be.revertedWith("Fee above 1 USDC");
+      await expect((replate as any).setMealAnalysisFee(20_000))
+        .to.emit(replate, "MealAnalysisFeeUpdated").withArgs(10_000, 20_000);
     });
   });
 
@@ -163,15 +155,6 @@ describe("ReplateQuest", function () {
   describe("EIP-712 Meta-Transactions", function () {
     const DOMAIN_NAME = "ReplateQuest";
     const DOMAIN_VERSION = "1";
-
-    // Must match contract typehashes
-    const CHECK_IN_TYPES = {
-      CheckIn: [
-        { name: "user", type: "address" },
-        { name: "nonce", type: "uint256" },
-        { name: "deadline", type: "uint256" },
-      ],
-    };
 
     const RECEIPT_TYPES = {
       SubmitReceipt: [
@@ -197,9 +180,6 @@ describe("ReplateQuest", function () {
     };
 
     beforeEach(async function () {
-      // Initialize V2 for EIP-712 support
-      await (replate as any).initializeV2();
-
       replateV2 = replate;
       const contractAddress = await replateV2.getAddress();
       const network = await ethers.provider.getNetwork();
@@ -210,99 +190,6 @@ describe("ReplateQuest", function () {
         chainId: Number(network.chainId),
         verifyingContract: contractAddress,
       };
-    });
-
-    describe("checkInWithSig", function () {
-      it("should accept valid EIP-712 signature for check-in", async function () {
-        const nonce = await (replateV2 as any).nonces(user1.address);
-        const block = await ethers.provider.getBlock("latest");
-        const deadline = block!.timestamp + 3600; // 1 hour from now
-
-        const message = {
-          user: user1.address,
-          nonce: nonce,
-          deadline: deadline,
-        };
-
-        // user1 signs the typed data
-        const signature = await user1.signTypedData(domain, CHECK_IN_TYPES, message);
-
-        // Anyone can relay the transaction
-        await (replateV2 as any).checkInWithSig(
-          user1.address,
-          deadline,
-          signature
-        );
-
-        const summary = await replateV2.getUserSummary(user1.address);
-        expect(summary._totalPoints).to.equal(1);
-        expect(summary._totalCheckIns).to.equal(1);
-        const report = await (replateV2 as any).getCurrentWeekReport(user1.address);
-        expect(report.weekPoints).to.equal(1);
-      });
-
-      it("should reject invalid signature", async function () {
-        const nonce = await (replateV2 as any).nonces(user1.address);
-        const block = await ethers.provider.getBlock("latest");
-        const deadline = block!.timestamp + 3600;
-
-        const message = {
-          user: user1.address,
-          nonce: nonce,
-          deadline: deadline,
-        };
-
-        // user2 signs instead of user1 — wrong signer
-        const signature = await user2.signTypedData(domain, CHECK_IN_TYPES, message);
-
-        await expect(
-          (replateV2 as any).checkInWithSig(user1.address, deadline, signature)
-        ).to.be.revertedWith("Invalid signature");
-      });
-
-      it("should reject expired deadline", async function () {
-        const nonce = await (replateV2 as any).nonces(user1.address);
-        const block = await ethers.provider.getBlock("latest");
-        const deadline = block!.timestamp - 1; // Already expired
-
-        const message = {
-          user: user1.address,
-          nonce: nonce,
-          deadline: deadline,
-        };
-
-        const signature = await user1.signTypedData(domain, CHECK_IN_TYPES, message);
-
-        await expect(
-          (replateV2 as any).checkInWithSig(user1.address, deadline, signature)
-        ).to.be.revertedWith("Signature expired");
-      });
-
-      it("should prevent nonce replay (same signature twice)", async function () {
-        const nonce = await (replateV2 as any).nonces(user1.address);
-        const block = await ethers.provider.getBlock("latest");
-        const deadline = block!.timestamp + 86400 * 2; // 2 days — survives 1-day time advance
-
-        const message = {
-          user: user1.address,
-          nonce: nonce,
-          deadline: deadline,
-        };
-
-        const signature = await user1.signTypedData(domain, CHECK_IN_TYPES, message);
-
-        // First call succeeds
-        await (replateV2 as any).checkInWithSig(user1.address, deadline, signature);
-
-        // Advance time to next day so "Already checked in today" doesn't interfere
-        await ethers.provider.send("evm_increaseTime", [86400]);
-        await ethers.provider.send("evm_mine", []);
-
-        // Same signature with old nonce should fail
-        await expect(
-          (replateV2 as any).checkInWithSig(user1.address, deadline, signature)
-        ).to.be.revertedWith("Invalid signature");
-      });
     });
 
     describe("submitReceiptWithSig", function () {
@@ -337,6 +224,7 @@ describe("ReplateQuest", function () {
         );
 
         expect(await (replateV2 as any).usedReceiptHashes(TEST_RECEIPT_HASH)).to.be.true;
+        expect(await (replateV2 as any).nonces(user1.address)).to.equal(nonce + 1n);
         const summary = await replateV2.getUserSummary(user1.address);
         expect(summary._receiptCount).to.equal(1);
         expect(summary._totalPoints).to.equal(11);
@@ -505,26 +393,5 @@ describe("ReplateQuest", function () {
       });
     });
 
-    describe("Nonce management", function () {
-      it("should increment nonce after each WithSig call", async function () {
-        const nonce0 = await (replateV2 as any).nonces(user1.address);
-        expect(nonce0).to.equal(0);
-
-        const block = await ethers.provider.getBlock("latest");
-        const deadline = block!.timestamp + 3600;
-
-        const message = {
-          user: user1.address,
-          nonce: nonce0,
-          deadline: deadline,
-        };
-
-        const signature = await user1.signTypedData(domain, CHECK_IN_TYPES, message);
-        await (replateV2 as any).checkInWithSig(user1.address, deadline, signature);
-
-        const nonce1 = await (replateV2 as any).nonces(user1.address);
-        expect(nonce1).to.equal(1);
-      });
-    });
   });
 });

@@ -24,6 +24,17 @@ export const REPLATE_QUEST_ABI = [
     "inputs": [
       {
         "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "AddressInsufficientBalance",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
         "name": "implementation",
         "type": "address"
       }
@@ -186,6 +197,17 @@ export const REPLATE_QUEST_ABI = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      }
+    ],
+    "name": "SafeERC20FailedOperation",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "UUPSUnauthorizedCallContext",
     "type": "error"
@@ -295,37 +317,6 @@ export const REPLATE_QUEST_ABI = [
       {
         "indexed": true,
         "internalType": "address",
-        "name": "user",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "day",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "checkInStreak",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "pointsEarned",
-        "type": "uint256"
-      }
-    ],
-    "name": "CheckedIn",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
         "name": "oldWallet",
         "type": "address"
       },
@@ -369,25 +360,6 @@ export const REPLATE_QUEST_ABI = [
     "inputs": [
       {
         "indexed": false,
-        "internalType": "uint256",
-        "name": "oldFee",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "newFee",
-        "type": "uint256"
-      }
-    ],
-    "name": "FeeUpdated",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
         "internalType": "uint64",
         "name": "version",
         "type": "uint64"
@@ -401,31 +373,18 @@ export const REPLATE_QUEST_ABI = [
     "inputs": [
       {
         "indexed": false,
-        "internalType": "address",
-        "name": "account",
-        "type": "address"
-      }
-    ],
-    "name": "Paused",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "enum ReplateQuest.Phase",
-        "name": "oldPhase",
-        "type": "uint8"
+        "internalType": "uint256",
+        "name": "oldFee",
+        "type": "uint256"
       },
       {
         "indexed": false,
-        "internalType": "enum ReplateQuest.Phase",
-        "name": "newPhase",
-        "type": "uint8"
+        "internalType": "uint256",
+        "name": "newFee",
+        "type": "uint256"
       }
     ],
-    "name": "PhaseChanged",
+    "name": "MealAnalysisFeeUpdated",
     "type": "event"
   },
   {
@@ -440,23 +399,36 @@ export const REPLATE_QUEST_ABI = [
       {
         "indexed": true,
         "internalType": "bytes32",
-        "name": "questId",
+        "name": "imageHash",
         "type": "bytes32"
       },
       {
         "indexed": true,
-        "internalType": "bytes32",
-        "name": "weekKey",
-        "type": "bytes32"
+        "internalType": "uint256",
+        "name": "requestId",
+        "type": "uint256"
       },
       {
         "indexed": false,
         "internalType": "uint256",
-        "name": "amount",
+        "name": "fee",
         "type": "uint256"
       }
     ],
-    "name": "QuestXpClaimed",
+    "name": "MealAnalysisRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "Paused",
     "type": "event"
   },
   {
@@ -697,69 +669,6 @@ export const REPLATE_QUEST_ABI = [
     "type": "event"
   },
   {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "user",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "weekNumber",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "weeklyPoints",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "newStreak",
-        "type": "uint256"
-      }
-    ],
-    "name": "WeekFinalized",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "weekNumber",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "totalDistributed",
-        "type": "uint256"
-      }
-    ],
-    "name": "WeeklyRewardsDistributed",
-    "type": "event"
-  },
-  {
-    "inputs": [],
-    "name": "FEE",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "UPGRADE_INTERFACE_VERSION",
     "outputs": [
@@ -783,6 +692,25 @@ export const REPLATE_QUEST_ABI = [
     "inputs": [],
     "name": "acceptValidator",
     "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "imageHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "analyzeMeal",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "requestId",
+        "type": "uint256"
+      }
+    ],
     "stateMutability": "nonpayable",
     "type": "function"
   },
@@ -856,83 +784,6 @@ export const REPLATE_QUEST_ABI = [
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "user",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "deadline",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bytes",
-        "name": "signature",
-        "type": "bytes"
-      }
-    ],
-    "name": "checkInWithSig",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "user",
-        "type": "address"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "questId",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "weekKey",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "claimQuestXp",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "currentPhase",
-    "outputs": [
-      {
-        "internalType": "enum ReplateQuest.Phase",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "devFund",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "devWallet",
     "outputs": [
@@ -943,24 +794,6 @@ export const REPLATE_QUEST_ABI = [
       }
     ],
     "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address[]",
-        "name": "top100",
-        "type": "address[]"
-      },
-      {
-        "internalType": "uint256[]",
-        "name": "shares",
-        "type": "uint256[]"
-      }
-    ],
-    "name": "distributeWeeklyRewards",
-    "outputs": [],
-    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -1004,19 +837,6 @@ export const REPLATE_QUEST_ABI = [
       }
     ],
     "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "user",
-        "type": "address"
-      }
-    ],
-    "name": "finalizeWeek",
-    "outputs": [],
-    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -1066,88 +886,6 @@ export const REPLATE_QUEST_ABI = [
       {
         "internalType": "uint8",
         "name": "avgNutritionScore",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "user",
-        "type": "address"
-      }
-    ],
-    "name": "getLastReceipt",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "timestamp",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint8",
-        "name": "healthScore",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint8",
-        "name": "nutritionScore",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint8",
-        "name": "totalItems",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint8",
-        "name": "healthyItems",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint16",
-        "name": "fruitVegGrams",
-        "type": "uint16"
-      },
-      {
-        "internalType": "uint8",
-        "name": "householdSize",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint8",
-        "name": "daysCovered",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint256",
-        "name": "pointsEarned",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "getPoolStatus",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "_weeklyPool",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_devFund",
-        "type": "uint256"
-      },
-      {
-        "internalType": "enum ReplateQuest.Phase",
-        "name": "_currentPhase",
         "type": "uint8"
       }
     ],
@@ -1242,21 +980,7 @@ export const REPLATE_QUEST_ABI = [
   },
   {
     "inputs": [],
-    "name": "initializeV2",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "initializeV3",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "initializeV4",
+    "name": "initializeMealAnalysis",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1312,7 +1036,7 @@ export const REPLATE_QUEST_ABI = [
         "type": "address"
       }
     ],
-    "name": "lastFinalizedWeek",
+    "name": "mealAnalysisCount",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1324,14 +1048,8 @@ export const REPLATE_QUEST_ABI = [
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "lastReceiptDay",
+    "inputs": [],
+    "name": "mealAnalysisFee",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1447,25 +1165,6 @@ export const REPLATE_QUEST_ABI = [
         "internalType": "bytes32",
         "name": "",
         "type": "bytes32"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "bytes32",
-        "name": "",
-        "type": "bytes32"
-      }
-    ],
-    "name": "questXpClaimed",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
       }
     ],
     "stateMutability": "view",
@@ -1630,20 +1329,7 @@ export const REPLATE_QUEST_ABI = [
         "type": "uint256"
       }
     ],
-    "name": "setFee",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "enum ReplateQuest.Phase",
-        "name": "_phase",
-        "type": "uint8"
-      }
-    ],
-    "name": "setPhase",
+    "name": "setMealAnalysisFee",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1809,6 +1495,19 @@ export const REPLATE_QUEST_ABI = [
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "totalMealAnalyses",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "address",
@@ -1949,62 +1648,6 @@ export const REPLATE_QUEST_ABI = [
   {
     "inputs": [
       {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "weekDistributed",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "weekFinalized",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "weeklyPool",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
         "internalType": "address",
         "name": "",
         "type": "address"
@@ -2045,11 +1688,9 @@ export const REPLATE_QUEST_ABI = [
 
 // Contract constants / initial values
 export const CONTRACT_CONSTANTS = {
-  INITIAL_FEE: 5e5, // Legacy FEE storage slot retained for UUPS compatibility; receipt uploads are free
+  MEAL_ANALYSIS_FEE: 10_000, // 0.01 USDC per analyzeMeal call; receipt uploads are free
   DAILY_FRUIT_VEG_PER_PERSON: 300, // grams
   MIN_HEALTHY_SCORE: 60,
   BASE_POINTS: 50,
-  STREAK_BONUS: 25,
   POINTS_DIVISOR: 10,
-  CHECKIN_POINTS: 1,
 } as const;

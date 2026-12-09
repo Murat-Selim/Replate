@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useConnection, useWalletClient } from "wagmi";
+import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import { AlertTriangle, ArrowRight, BookmarkCheck, CheckCircle2, ImagePlus, Loader2, MessageCircle, Pencil, Plus, Sparkles, ThumbsUp, X } from "lucide-react";
 import Shell from "@/components/Shell";
 import MealPlateBreakdown, { MEAL_GROUP_META } from "@/components/MealPlateBreakdown";
@@ -20,6 +20,7 @@ const GROUPS = Object.keys(MEAL_GROUP_META) as MealGroup[];
 export default function MealPage() {
     const { connector } = useConnection();
     const { data: walletClient } = useWalletClient({ chainId: appChain.id });
+    const publicClient = usePublicClient({ chainId: appChain.id });
     const { token, authFetch } = useSession();
     const [paymentTxHash, setPaymentTxHash] = useState<string | null>(null);
     const [image, setImage] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export default function MealPage() {
         setLoading(true);
         setError(null);
         try {
-            const response = await requestMealAnalysis(walletClient, image.split(",")[1] || image, { smartWallet: connector?.id === "baseAccount", onPayment: setPaymentTxHash, note });
+            const response = await requestMealAnalysis(walletClient, image.split(",")[1] || image, { smartWallet: connector?.id === "baseAccount", publicClient, onPayment: setPaymentTxHash, note });
             setResult(response.data);
             setHighlights(response.highlights);
             setMealId(response.mealId);
@@ -117,7 +118,7 @@ export default function MealPage() {
                         {confirming ? (
                             <div className="mt-5 rounded-2xl border border-[#22D97A]/25 bg-[#22D97A]/5 p-4">
                                 <p className="font-black text-white">Analyze this meal — {MEAL_PRICE} USDC on Base</p>
-                                <p className="mt-1 text-sm leading-6 text-[#A6B0B5]">Your wallet will ask you to approve one {MEAL_PRICE} USDC transfer. Network fees may apply. If the analysis fails, retrying the same photo does not charge again.</p>
+                                <p className="mt-1 text-sm leading-6 text-[#A6B0B5]">Your wallet will ask you to approve {MEAL_PRICE} USDC for the Replate contract and confirm the on-chain analyzeMeal transaction. Network fees may apply. If the analysis fails, retrying the same photo does not charge again.</p>
                                 <div className="mt-4 flex gap-2">
                                     <button onClick={analyze} className="flex-1 rounded-xl bg-[#22D97A] px-4 py-3 font-black text-[#0B1114] hover:bg-[#35F08C]">Approve in wallet</button>
                                     <button onClick={() => setConfirming(false)} className="rounded-xl border border-white/10 px-4 py-3 font-bold text-[#A6B0B5] hover:text-white">Cancel</button>
