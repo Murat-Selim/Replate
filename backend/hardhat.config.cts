@@ -9,7 +9,8 @@ dotenv.config({ path: ".env.local" });
 const PRIVATE_KEY = process.env.VALIDATOR_PRIVATE_KEY || "0x0000000000000000000000000000000000000000000000000000000000000000";
 const BASE_RPC_URL = process.env.BASE_RPC_URL || "https://mainnet.base.org";
 const BASE_SEPOLIA_RPC_URL = process.env.BASE_SEPOLIA_RPC_URL || "https://sepolia.base.org";
-const BASESCAN_API_KEY = process.env.BASESCAN_API_KEY || "PT3Q4P64K3CS5S13I26V9V4R9KD3XB7JCF";
+// Set BASESCAN_API_KEY in .env; never commit a key here.
+const BASESCAN_API_KEY = process.env.BASESCAN_API_KEY || "";
 
 const config: HardhatUserConfig = {
     solidity: {
@@ -54,6 +55,9 @@ const config: HardhatUserConfig = {
                 },
             },
         ],
+    },
+    sourcify: {
+        enabled: true,
     },
     paths: {
         sources: "./contracts",

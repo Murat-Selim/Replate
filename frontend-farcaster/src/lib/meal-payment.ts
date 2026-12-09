@@ -1,19 +1,25 @@
-import { concat, encodeFunctionData, erc20Abi, isAddress, sha256, type Hex, type WalletClient } from "viem";
+import { concat, encodeFunctionData, erc20Abi, sha256, type Hex, type PublicClient, type WalletClient } from "viem";
 import { base } from "viem/chains";
 import { getApiUrl } from "@/lib/api";
 import { DATA_SUFFIX } from "@/lib/farcasterConfig";
+import { CONTRACT_ADDRESS } from "@/lib/network";
 import type { MealAnalysis } from "@/lib/intelligence";
 import type { MealHighlights } from "@/lib/nutrition";
 
 export interface MealAnalysisResponse { data: MealAnalysis; mealId: string | null; highlights: MealHighlights | null; access: "single" }
 
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+const MEAL_FEE = BigInt(10000);
+const ANALYZE_MEAL_ABI = [{
+    type: "function", name: "analyzeMeal", stateMutability: "nonpayable",
+    inputs: [{ name: "imageHash", type: "bytes32" }], outputs: [{ name: "requestId", type: "uint256" }],
+}] as const;
 const pendingPayments = new Map<string, Hex>();
 
 export async function requestMealAnalysis(
     walletClient: WalletClient,
     imageBase64: string,
-    options: { smartWallet?: boolean; onPayment?: (hash: Hex | null) => void; note?: string } = {},
+    options: { smartWallet?: boolean; publicClient?: PublicClient; onPayment?: (hash: Hex | null) => void; note?: string } = {},
 ): Promise<MealAnalysisResponse> {
     const account = walletClient.account;
     if (!account) throw new Error("Connect a Base wallet to pay for meal analysis.");
@@ -33,20 +39,30 @@ export async function requestMealAnalysis(
         if (!quoteResponse.ok || !quote.success) throw new Error(quote.error || "Meal analysis payments are unavailable.");
         const payment = quote.payment;
         if (payment?.chainId !== 8453 || payment?.asset?.toLowerCase() !== USDC.toLowerCase()
-            || payment?.amount !== "10000" || !isAddress(payment?.payTo || "")) {
+            || payment?.amount !== "10000" || payment?.contract?.toLowerCase() !== CONTRACT_ADDRESS.toLowerCase()) {
             throw new Error("Unexpected meal payment details. No transaction was sent.");
         }
-        if (payment.payTo.toLowerCase() === account.address.toLowerCase()) throw new Error("Use a wallet different from the payment recipient.");
         if (await walletClient.getChainId() !== 8453) await walletClient.switchChain({ id: 8453 });
-        const args = [payment.payTo as Hex, BigInt(10000)] as const;
+        // Paid on-chain: ReplateQuest.analyzeMeal(imageHash) pulls 0.01 USDC and emits MealAnalysisRequested.
+        const approve = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [CONTRACT_ADDRESS, MEAL_FEE] });
+        const analyze = concat([encodeFunctionData({ abi: ANALYZE_MEAL_ABI, functionName: "analyzeMeal", args: [imageHash] }), DATA_SUFFIX]);
         if (options.smartWallet) {
             const calls = await walletClient.sendCallsSync({ account, chain: base,
-                calls: [{ to: USDC, data: concat([encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args }), imageHash, DATA_SUFFIX]) }] });
-            txHash = calls.receipts?.[0]?.transactionHash;
+                calls: [{ to: USDC, data: approve }, { to: CONTRACT_ADDRESS, data: analyze }] });
+            txHash = calls.receipts?.at(-1)?.transactionHash;
             if (!txHash) throw new Error("The wallet did not return a transaction hash. Check your wallet history before paying again.");
         } else {
-            txHash = await walletClient.writeContract({ account, chain: base, address: USDC, abi: erc20Abi,
-                functionName: "transfer", args, dataSuffix: concat([imageHash, DATA_SUFFIX]) });
+            const publicClient = options.publicClient;
+            if (!publicClient) throw new Error("Base network is not ready. Try again in a moment.");
+            const allowance = await publicClient.readContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [account.address, CONTRACT_ADDRESS] });
+            if (allowance < MEAL_FEE) {
+                const approveHash = await walletClient.writeContract({ account, chain: base, address: USDC, abi: erc20Abi,
+                    functionName: "approve", args: [CONTRACT_ADDRESS, MEAL_FEE], dataSuffix: DATA_SUFFIX });
+                const approval = await publicClient.waitForTransactionReceipt({ hash: approveHash });
+                if (approval.status !== "success") throw new Error("USDC approval failed. No payment was made.");
+            }
+            txHash = await walletClient.writeContract({ account, chain: base, address: CONTRACT_ADDRESS, abi: ANALYZE_MEAL_ABI,
+                functionName: "analyzeMeal", args: [imageHash], dataSuffix: DATA_SUFFIX });
         }
         pendingPayments.set(key, txHash);
         try { window.localStorage.setItem(key, txHash); } catch { /* Retain it in memory for retries. */ }

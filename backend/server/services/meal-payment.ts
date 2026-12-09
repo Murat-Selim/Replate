@@ -5,21 +5,25 @@ import { getDatabasePool } from "../db.js";
 import { validateDoublewordImage } from "./receipt-reader.js";
 import type { MealAnalysisResult } from "./meal-analysis.js";
 
-const token = new ethers.Interface([
-  "function transfer(address to, uint256 amount) returns (bool)",
-  "event Transfer(address indexed from, address indexed to, uint256 value)",
+const replate = new ethers.Interface([
+  "function analyzeMeal(bytes32 imageHash) returns (uint256 requestId)",
+  "event MealAnalysisRequested(address indexed user, bytes32 indexed imageHash, uint256 indexed requestId, uint256 fee)",
 ]);
 
 export class MealPaymentError extends Error {
   constructor(message: string, public readonly status: number, public readonly code: string) { super(message); }
 }
 
+/**
+ * Meal analysis is paid on-chain through ReplateQuest.analyzeMeal(imageHash): the user approves
+ * `amount` USDC for `contract`, the contract forwards it to its devWallet and emits MealAnalysisRequested.
+ */
 export function mealPaymentInfo() {
-  const payTo = (process.env.MEAL_PAYMENT_TO || runtimeConfig.x402PayTo).trim();
-  if (!ethers.isAddress(payTo) || payTo === ethers.ZeroAddress) {
+  const contract = runtimeConfig.contractAddress;
+  if (!ethers.isAddress(contract) || contract === ethers.ZeroAddress) {
     throw new MealPaymentError("Meal analysis payments are unavailable", 503, "PAYMENTS_UNAVAILABLE");
   }
-  return { chainId: 8453, asset: runtimeConfig.x402Asset, payTo: ethers.getAddress(payTo),
+  return { chainId: 8453, asset: runtimeConfig.x402Asset, contract: ethers.getAddress(contract), method: "analyzeMeal(bytes32)",
     amount: INTELLIGENCE_PRICING.mealAnalysis.atomic, price: INTELLIGENCE_PRICING.mealAnalysis.usd };
 }
 
@@ -28,7 +32,8 @@ export function mealImageHash(image: string): string {
   return `0x${createHash("sha256").update(Buffer.from(base64, "base64")).digest("hex")}`;
 }
 
-export function assertMealTransfer(
+/** Checks that the transaction called analyzeMeal for this photo from the payer and paid at least the price. */
+export function assertMealPayment(
   transaction: { data: string },
   receipt: { status: number | null; logs: ReadonlyArray<{ address: string; topics: readonly string[]; data: string }> },
   payer: string,
@@ -36,21 +41,17 @@ export function assertMealTransfer(
 ): boolean {
   const payment = mealPaymentInfo();
   if (receipt.status !== 1) throw new MealPaymentError("Payment transaction reverted. You can try a new payment.", 422, "PAYMENT_REVERTED");
-  if (payer.toLowerCase() === payment.payTo.toLowerCase()) throw new MealPaymentError("Use a wallet different from the payment recipient", 400, "SELF_PAYMENT");
-  // The transfer calldata commits to this photo, so a public tx hash cannot pay for a different image.
-  const call = token.encodeFunctionData("transfer", [payment.payTo, payment.amount]).slice(2) + imageHash.slice(2);
-  if (!transaction.data.toLowerCase().includes(call.toLowerCase())) {
-    throw new MealPaymentError("This payment is not bound to the selected photo", 403, "PAYMENT_IMAGE_MISMATCH");
-  }
-  const paid = receipt.logs.some((log) => {
-    if (log.address.toLowerCase() !== payment.asset.toLowerCase()) return false;
+  const requested = receipt.logs.some((log) => {
+    if (log.address.toLowerCase() !== payment.contract.toLowerCase()) return false;
     try {
-      const event = token.parseLog({ topics: [...log.topics], data: log.data });
-      return event?.name === "Transfer" && event.args.from.toLowerCase() === payer.toLowerCase()
-        && event.args.to.toLowerCase() === payment.payTo.toLowerCase() && event.args.value === BigInt(payment.amount);
+      const event = replate.parseLog({ topics: [...log.topics], data: log.data });
+      return event?.name === "MealAnalysisRequested" && event.args.user.toLowerCase() === payer.toLowerCase()
+        && event.args.imageHash.toLowerCase() === imageHash.toLowerCase() && event.args.fee >= BigInt(payment.amount);
     } catch { return false; }
   });
-  if (!paid) throw new MealPaymentError("A confirmed 0.01 USDC transfer from your wallet is required", 403, "INVALID_PAYMENT");
+  if (!requested) {
+    throw new MealPaymentError("A confirmed Replate analyzeMeal transaction for this photo from your wallet is required", 403, "INVALID_PAYMENT");
+  }
   return transaction.data.toLowerCase().includes(runtimeConfig.builderCodeSuffix.toLowerCase());
 }
 
@@ -78,10 +79,11 @@ export async function runPaidMealAnalysis(
     try {
       const [transaction, receipt] = await Promise.all([provider.getTransaction(txHash), provider.getTransactionReceipt(txHash)]);
       if (!transaction || !receipt) throw new MealPaymentError("Waiting for payment confirmation", 409, "PAYMENT_PENDING");
-      builderCodeAttributed = assertMealTransfer(transaction, receipt, payer, imageHash);
+      builderCodeAttributed = assertMealPayment(transaction, receipt, payer, imageHash);
     } finally { provider.destroy(); }
     const payment = mealPaymentInfo();
     // Reuse the existing payment ledger with a separate identifier namespace; no x402 authorization is used.
+    // The identifier prefix is kept so earlier meal payments and history links stay valid.
     await pool.query(
       `INSERT INTO x402_payments
        (user_wallet, payer_wallet, payer_address, amount, asset, network, payment_status, transaction_hash,

@@ -1,4 +1,4 @@
-/** Offline transfer validation, replay protection and retry tests. No real payments or model requests. */
+/** Offline analyzeMeal payment validation, replay protection and retry tests. No real payments or model requests. */
 import assert from "node:assert/strict";
 import { ethers } from "ethers";
 import { Pool } from "pg";
@@ -6,11 +6,12 @@ import { createServer } from "node:http";
 import express from "express";
 
 Object.assign(process.env, { NODE_ENV: "production", DATABASE_URL: "postgres://test@127.0.0.1/meal-payment-test", DATABASE_SSL: "",
-  RPC_URL: "http://127.0.0.1:1", X402_PAY_TO: `0x${"2".repeat(40)}`, MEAL_PAYMENT_TO: "", OCR_API_KEY: "offline-test", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "" });
+  RPC_URL: "http://127.0.0.1:1", X402_PAY_TO: `0x${"2".repeat(40)}`, CONTRACT_ADDRESS: `0x${"3".repeat(40)}`, OCR_API_KEY: "offline-test", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "" });
 const payer = `0x${"1".repeat(40)}`;
-const recipient = process.env.X402_PAY_TO!;
+const other = `0x${"4".repeat(40)}`;
+const contractAddress = process.env.CONTRACT_ADDRESS!;
 const image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6x0AAAAASUVORK5CYII=";
-const token = new ethers.Interface(["function transfer(address to,uint256 amount) returns(bool)", "event Transfer(address indexed from,address indexed to,uint256 value)"]);
+const replate = new ethers.Interface(["function analyzeMeal(bytes32 imageHash) returns (uint256)", "event MealAnalysisRequested(address indexed user, bytes32 indexed imageHash, uint256 indexed requestId, uint256 fee)"]);
 const originalQuery = Pool.prototype.query;
 const originalTransaction = ethers.JsonRpcProvider.prototype.getTransaction;
 const originalReceipt = ethers.JsonRpcProvider.prototype.getTransactionReceipt;
@@ -55,22 +56,22 @@ globalThis.fetch = ((input, init) => {
 }) as typeof fetch;
 let server: ReturnType<typeof createServer> | undefined;
 try {
-  const { assertMealTransfer, mealImageHash, mealPaymentInfo, runPaidMealAnalysis } = await import("../server/services/meal-payment.js");
+  const { assertMealPayment, mealImageHash, mealPaymentInfo, runPaidMealAnalysis } = await import("../server/services/meal-payment.js");
   const { default: mealRouter } = await import("../server/routes/meal.js");
   const imageHash = mealImageHash(image);
   const info = mealPaymentInfo();
-  const log = (from = payer, to = recipient, amount = 10000n, asset = info.asset) => ({ address: asset, ...token.encodeEventLog(token.getEvent("Transfer")!, [from, to, amount]) });
-  const call = token.encodeFunctionData("transfer", [recipient, 10000n]) + imageHash.slice(2);
-  transaction = { data: call };
+  assert.equal(info.contract.toLowerCase(), contractAddress.toLowerCase());
+  const log = (user = payer, hash = imageHash, fee = 10000n, address = contractAddress) =>
+    ({ address, ...replate.encodeEventLog(replate.getEvent("MealAnalysisRequested")!, [user, hash, 1n, fee]) });
+  transaction = { data: replate.encodeFunctionData("analyzeMeal", [imageHash]) };
   receipt = { status: 1, logs: [log()] };
-  assertMealTransfer(transaction, receipt, payer, imageHash);
-  assertMealTransfer({ data: `0xdeadbeef${call.slice(2)}0000` }, receipt, payer, imageHash);
-  for (const bad of [log(payer, recipient, 9999n), log(payer, payer), log(recipient), log(payer, recipient, 10000n, payer)]) {
-    assert.throws(() => assertMealTransfer(transaction!, { status: 1, logs: [bad] }, payer, imageHash));
+  assertMealPayment(transaction, receipt, payer, imageHash);
+  assertMealPayment(transaction, { status: 1, logs: [log(other), log()] }, payer, imageHash);
+  assert.equal(assertMealPayment({ data: transaction.data + "abcd" }, receipt, payer, imageHash), false);
+  for (const bad of [log(other), log(payer, ethers.id("other photo")), log(payer, imageHash, 9999n), log(payer, imageHash, 10000n, other)]) {
+    assert.throws(() => assertMealPayment(transaction!, { status: 1, logs: [bad] }, payer, imageHash), /analyzeMeal/);
   }
-  assert.throws(() => assertMealTransfer(transaction!, { status: 0, logs: [log()] }, payer, imageHash), /reverted/);
-  assert.throws(() => assertMealTransfer({ data: token.encodeFunctionData("transfer", [recipient, 10000n]) }, receipt!, payer, imageHash), /bound/);
-  assert.throws(() => assertMealTransfer(transaction!, receipt!, recipient, imageHash), /different/);
+  assert.throws(() => assertMealPayment(transaction!, { status: 0, logs: [log()] }, payer, imageHash), /reverted/);
   let analyses = 0;
   const data = { balanceScore: 85 } as Awaited<ReturnType<typeof runPaidMealAnalysis>> & object;
   const analyze = async () => { analyses++; return data as never; };
@@ -84,7 +85,7 @@ try {
   assert.deepEqual(await runPaidMealAnalysis(input, analyze), data);
   assert.equal(analyses, 1, "Duplicate requests reuse the result");
   assert.equal(reads, verifiedReads, "A saved, verified transfer needs no extra chain lookup");
-  await assert.rejects(runPaidMealAnalysis({ ...input, payerAddress: recipient }, analyze), /another wallet/);
+  await assert.rejects(runPaidMealAnalysis({ ...input, payerAddress: other }, analyze), /another wallet/);
   const differentImage = Buffer.concat([Buffer.from(image, "base64"), Buffer.from([0])]).toString("base64");
   await assert.rejects(runPaidMealAnalysis({ ...input, imageBase64: differentImage }, analyze), /another wallet or photo/);
   const retryInput = { ...input, txHash: `0x${"b".repeat(64)}` };
@@ -109,6 +110,7 @@ try {
   const url = `http://127.0.0.1:${address.port}/api/analyze-meal`;
   const quote = await (await fetch(url + "/payment")).json();
   assert.equal(quote.payment.amount, "10000");
+  assert.equal(quote.payment.contract.toLowerCase(), contractAddress.toLowerCase());
   const unpaid = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "PAYMENT-SIGNATURE": "not-a-transfer" }, body: JSON.stringify({ imageBase64: image }) });
   assert.equal(unpaid.status, 402, "No payment");
   assert.equal((await unpaid.json()).errorCode, "PAYMENT_REQUIRED");
@@ -121,7 +123,7 @@ try {
   assert.equal(cachedBody.mealId, "1", "Paid results are linked to the payer's private history");
   assert.equal(history.get(`base-transfer:0x${"a".repeat(64)}`).wallet, payer);
   assert.equal(cached.headers.get("cache-control"), "private, no-store");
-  console.log("Meal direct payments: exact transfer, photo binding, smart-wallet calldata, replay, retry, concurrent claims and HTTP flow OK");
+  console.log("Meal on-chain payments: analyzeMeal event, photo binding, payer, fee, replay, retry, concurrent claims and HTTP flow OK");
 } finally {
   Pool.prototype.query = originalQuery;
   ethers.JsonRpcProvider.prototype.getTransaction = originalTransaction;

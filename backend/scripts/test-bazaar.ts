@@ -281,7 +281,7 @@ try {
   assert.deepEqual(card.skills.map((skill: { id: string }) => skill.id), ["marketStatistics"]);
   assert.equal(card.x402.amountAtomic, manifest.endpoints[0]?.payment.amountAtomic || "100000");
   assert.equal(spec.paths["/api/analyze-meal"].post["x-bazaar-discoverable"], false);
-  assert.equal(spec.paths["/api/analyze-meal"].post["x-payment-method"], "erc20-transfer");
+  assert.equal(spec.paths["/api/analyze-meal"].post["x-payment-method"], "contract-call");
   assert.equal(spec.paths["/api/analyze-meal"].post.x402, undefined);
   assert.equal(spec.paths["/api/signals/market"].get["x-bazaar-discoverable"], true);
   for (const [method, path] of routes.filter(([, path]) => path !== "/api/signals/market")) {
@@ -289,7 +289,7 @@ try {
   }
   assert(spec.paths["/api/intelligence/advanced"].post.responses["200"].content["application/json"].schema.properties.report.properties.recommendations);
   assert(!Object.keys(spec.paths).some((path) => /recommendations?$/.test(path)), "no removed recommendation route is invented");
-  console.log("Bazaar checks passed: Meal uses a direct transfer; Market and private x402 routes work, anonymous market and private owner settlement checks pass.");
+  console.log("Bazaar checks passed: Meal uses the analyzeMeal contract call; Market and private x402 routes work, anonymous market and private owner settlement checks pass.");
 } finally {
   globalThis.fetch = originalFetch;
   Pool.prototype.connect = originalConnect;

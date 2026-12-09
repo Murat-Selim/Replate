@@ -21,13 +21,11 @@ export const REPLATE_QUEST_ABI = ${JSON.stringify(artifact.abi, null, 2)} as con
 
 // Contract constants / initial values
 export const CONTRACT_CONSTANTS = {
-  INITIAL_FEE: 5e5, // Legacy FEE storage slot retained for UUPS compatibility; receipt uploads are free
+  MEAL_ANALYSIS_FEE: 10_000, // 0.01 USDC per analyzeMeal call; receipt uploads are free
   DAILY_FRUIT_VEG_PER_PERSON: 300, // grams
   MIN_HEALTHY_SCORE: 60,
   BASE_POINTS: 50,
-  STREAK_BONUS: 25,
   POINTS_DIVISOR: 10,
-  CHECKIN_POINTS: 1,
 } as const;
 `;
 
