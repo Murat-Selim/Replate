@@ -15,10 +15,10 @@ const principles = [
 
 export default function Home() {
     const actions = [
-        { href: "/meal", icon: Utensils, title: "Analyze Meal", badge: `${MEAL_PRICE} USDC`, text: "Upload a meal photo for an estimated balance, what went well and one next improvement." },
-        { href: "/coach", icon: MessageCircle, title: "Ask AI Coach", badge: "Free", text: "Ask about a meal, a craving or your goals. Practical answers that respect your preferences and allergies." },
-        { href: "/meal-plan", icon: CalendarDays, title: "My Meal Plan", badge: "Free", text: "A realistic 7-day plan built from your recent meals, with a shopping list." },
-        { href: "/progress", icon: TrendingUp, title: "Weekly Progress", badge: "Free", text: "See your week: average balance, plant variety and the one focus for next week." },
+        { href: "/meal", icon: Utensils, title: "Analyze Meal", text: "Upload a meal photo for an estimated balance, what went well and one next improvement." },
+        { href: "/coach", icon: MessageCircle, title: "Ask AI Coach", text: "Ask about a meal, a craving or your goals. Practical answers that respect your preferences and allergies." },
+        { href: "/meal-plan", icon: CalendarDays, title: "My Meal Plan", text: "A realistic 7-day plan built from your recent meals, with a shopping list." },
+        { href: "/progress", icon: TrendingUp, title: "Weekly Progress", text: "See your week: average balance, plant variety and the one focus for next week." },
     ];
 
     return (
@@ -49,9 +49,9 @@ export default function Home() {
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-2">
-                    {actions.map(({ href, icon: Icon, title, badge, text }) => (
+                    {actions.map(({ href, icon: Icon, title, text }) => (
                         <Link key={href} href={href} className="group rounded-3xl border border-[#00E36E]/15 bg-[#0c1310]/90 p-6 transition hover:-translate-y-1 hover:border-[#00E36E]/35">
-                            <div className="mb-5 flex items-center justify-between"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#00E36E]/10 text-[#00E36E]"><Icon size={24} /></div><span className="rounded-full border border-[#00E36E]/20 px-3 py-1 text-xs font-black text-[#00E36E]">{badge}</span></div>
+                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#00E36E]/10 text-[#00E36E]"><Icon size={24} /></div>
                             <h2 className="text-2xl font-black text-white">{title}</h2>
                             <p className="mt-2 max-w-md leading-7 text-[#8c9790]">{text}</p>
                             <span className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[#00E36E]">Open <ArrowRight size={16} className="transition group-hover:translate-x-1" /></span>
