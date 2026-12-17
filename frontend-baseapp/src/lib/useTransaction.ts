@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useAccount, useConnection, useSignTypedData, useWalletClient, useWriteContract, useSwitchChain, usePublicClient } from 'wagmi';
-import { concat, encodeAbiParameters, encodeFunctionData } from 'viem';
+import { encodeAbiParameters, encodeFunctionData } from 'viem';
 import {
   EIP712_DOMAIN,
   RECEIPT_TYPES,
@@ -132,7 +132,9 @@ export function useSubmitReceipt() {
           ? (await walletClient.sendCallsSync({
               account: address,
               chain: appChain,
-              calls: [{ to: CONTRACT_ADDRESS, data: concat([callData, DATA_SUFFIX]) }],
+              calls: [{ to: CONTRACT_ADDRESS, data: callData }],
+              // Base reads the builder code from the end of userOp.callData, so the wallet appends it.
+              capabilities: { dataSuffix: { value: DATA_SUFFIX, optional: true } },
             })).receipts?.[0]?.transactionHash
           : await writeContractAsync({
               address: CONTRACT_ADDRESS,

@@ -59,9 +59,10 @@ async function main() {
                 assert.equal(call.calls[0].to, USDC);
                 assert.equal(call.calls[0].data, viem.encodeFunctionData({ abi: viem.erc20Abi, functionName: "approve", args: [contract, 10000n] }));
                 assert.equal(call.calls[1].to, contract);
-                const analyze = viem.decodeFunctionData({ abi: analyzeAbi, data: call.calls[1].data.slice(0, -4) });
+                const analyze = viem.decodeFunctionData({ abi: analyzeAbi, data: call.calls[1].data });
                 assert.equal(analyze.functionName, "analyzeMeal");
-                assert(call.calls[1].data.endsWith("abcd"));
+                assert.equal(call.calls[1].data.length, 2 + 8 + 64, "No suffix on the inner call");
+                assert.equal(call.capabilities.dataSuffix.value, "0xabcd", "The wallet appends the builder code to userOp.callData");
                 lastHash = `0x${(++transfers).toString(16).padStart(64, "0")}`;
                 return { receipts: [{ transactionHash: `0x${"e".repeat(64)}` }, { transactionHash: lastHash }] };
             },
