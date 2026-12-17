@@ -1,4 +1,4 @@
-import { concat, encodeFunctionData, erc20Abi, sha256, type Hex, type PublicClient, type WalletClient } from "viem";
+import { encodeFunctionData, erc20Abi, sha256, type Hex, type PublicClient, type WalletClient } from "viem";
 import { base } from "viem/chains";
 import { getApiUrl } from "@/lib/api";
 import { DATA_SUFFIX } from "@/lib/config";
@@ -45,9 +45,11 @@ export async function requestMealAnalysis(
         if (await walletClient.getChainId() !== 8453) await walletClient.switchChain({ id: 8453 });
         // Paid on-chain: ReplateQuest.analyzeMeal(imageHash) pulls 0.01 USDC and emits MealAnalysisRequested.
         const approve = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [CONTRACT_ADDRESS, MEAL_FEE] });
-        const analyze = concat([encodeFunctionData({ abi: ANALYZE_MEAL_ABI, functionName: "analyzeMeal", args: [imageHash] }), DATA_SUFFIX]);
+        const analyze = encodeFunctionData({ abi: ANALYZE_MEAL_ABI, functionName: "analyzeMeal", args: [imageHash] });
         if (options.smartWallet) {
+            // Base reads the builder code from the end of userOp.callData, so the wallet appends it, not an inner call.
             const calls = await walletClient.sendCallsSync({ account, chain: base,
+                capabilities: { dataSuffix: { value: DATA_SUFFIX, optional: true } },
                 calls: [{ to: USDC, data: approve }, { to: CONTRACT_ADDRESS, data: analyze }] });
             txHash = calls.receipts?.at(-1)?.transactionHash;
             if (!txHash) throw new Error("The wallet did not return a transaction hash. Check your wallet history before paying again.");
