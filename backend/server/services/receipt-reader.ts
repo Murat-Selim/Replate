@@ -3,7 +3,7 @@ import { OCRError, validateImageBase64 } from "./ocr.js";
 import { ReceiptAnalysisError, type ReceiptAnalysis } from "./receipt-analysis.js";
 import { SPENDING_CATEGORIES } from "./spending-categories.js";
 
-const MODEL = "Qwen/Qwen3.6-35B-A3B-FP8";
+const MODEL = "Qwen/Qwen4-35B-A3B-FP8";
 const UNITS = ["piece", "pack", "kg", "g", "l", "ml"] as const;
 /** "other" is left out on purpose: every product must be placed, or the receipt cannot be verified. */
 const CATEGORIES = SPENDING_CATEGORIES.filter((category) => category !== "other");

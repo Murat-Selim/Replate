@@ -1,5 +1,5 @@
 /** Text-only calls to the same realtime model used for meal photos. Never logs prompts, answers or keys. */
-export const NUTRITION_MODEL = "Qwen/Qwen3.6-35B-A3B-FP8";
+export const NUTRITION_MODEL = "Qwen/Qwen4-35B-A3B-FP8";
 
 export class NutritionLlmError extends Error {
   constructor(message: string, public readonly code: "LLM_UNAVAILABLE" | "LLM_FAILED" = "LLM_FAILED") { super(message); }

@@ -96,7 +96,7 @@ globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestIni
     assert(init?.signal, "provider calls have a deadline");
     providerCalls++;
     const request = JSON.parse(String(init?.body));
-    assert.equal(request.model, "Qwen/Qwen3.6-35B-A3B-FP8");
+    assert.equal(request.model, "Qwen/Qwen4-35B-A3B-FP8");
     assert.equal(request.reasoning_effort, "none");
     assert.equal(request.temperature, 0);
     assert.equal(request.service_tier, "priority");

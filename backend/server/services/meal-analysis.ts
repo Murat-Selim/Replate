@@ -145,7 +145,7 @@ export async function analyzeMealPhoto(imageBase64: string, note = ""): Promise<
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(30000),
       body: JSON.stringify({
-        model: "Qwen/Qwen3.6-35B-A3B-FP8", reasoning_effort: "none", temperature: 0, max_tokens: 1200,
+        model: "Qwen/Qwen4-35B-A3B-FP8", reasoning_effort: "none", temperature: 0, max_tokens: 1200,
         stream: false, service_tier: "priority",
         messages: [{ role: "user", content: [
           { type: "text", text: note ? `${MEAL_PROMPT}
