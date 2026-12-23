@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import express from "express";
 
 Object.assign(process.env, { NODE_ENV: "production", DATABASE_URL: "postgres://test@127.0.0.1/meal-payment-test", DATABASE_SSL: "",
-  RPC_URL: "http://127.0.0.1:1", X402_PAY_TO: `0x${"2".repeat(40)}`, CONTRACT_ADDRESS: `0x${"3".repeat(40)}`, OCR_API_KEY: "offline-test", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "" });
+  RPC_URL: "http://127.0.0.1:1", X402_PAY_TO: `0x${"2".repeat(40)}`, CONTRACT_ADDRESS: `0x${"3".repeat(40)}`, OCR_API_KEY: "offline-test", BOUNDLESS_API_KEY: "", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "" });
 const payer = `0x${"1".repeat(40)}`;
 const other = `0x${"4".repeat(40)}`;
 const contractAddress = process.env.CONTRACT_ADDRESS!;

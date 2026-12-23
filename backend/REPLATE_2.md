@@ -7,7 +7,7 @@ Payments on Base (USDC), personal wellness data offchain (PostgreSQL). Plan: `co
 1. `npm run db:migrate` (adds `009_nutrition_coach.sql` and `010_remove_subscriptions.sql`).
 2. Set `SESSION_SECRET` (32+ random characters). Without it, production sign-in answers 503; development uses a per-process secret.
 3. Optional fair-use limits per wallet: `COACH_DAILY_LIMIT` (30 / day), `MEAL_PLAN_LIMIT` (20 / rolling 30 days).
-4. `OCR_API_KEY` powers both meal photos and the text coach (same Doubleword model).
+4. `BOUNDLESS_API_KEY` powers meal photos and the text coach (Qwen4 35B). Without it, each meal analysis pays Boundless over x402 (USDC on Base, at least $0.001, never more than $0.05 signed) from the `VALIDATOR_PRIVATE_KEY` wallet. That wallet is the contract's `devWallet`, so the 0.01 USDC meal fee funds it; if `devWallet` moves to another wallet, keep USDC in this one or set the API key. The free coach and meal plans never spend from it and use Doubleword. `OCR_API_KEY` (Doubleword, same model) takes over when Boundless fails or is not configured; receipts always use it.
 5. Frontend (Base App and Farcaster): receipt pages are paused unless `NEXT_PUBLIC_ENABLE_LEGACY_FEATURES=true`; the receipt APIs and the contract are unchanged. Quest, leaderboard, check-in and product-barcode pages and APIs are removed.
 
 ## Access model

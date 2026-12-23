@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { isAiConfigured } from "../services/ai-client.js";
 import { OCRError } from "../services/ocr.js";
 import { analyzeMealPhoto } from "../services/meal-analysis.js";
 import { getDatabasePool } from "../db.js";
@@ -12,7 +13,7 @@ router.use((_req, res, next) => { res.set("Cache-Control", "private, no-store");
 router.get("/payment", async (_req, res) => {
   try {
     const payment = mealPaymentInfo();
-    if (!process.env.OCR_API_KEY?.trim()) throw new Error("Meal analysis is not configured");
+    if (!isAiConfigured({ payFromMealFee: true })) throw new Error("Meal analysis is not configured");
     await getDatabasePool().query("SELECT source_snapshot FROM x402_payments LIMIT 0");
     return res.json({ success: true, payment });
   } catch { return res.status(503).json({ success: false, error: "Meal analysis payments are unavailable" }); }

@@ -117,7 +117,7 @@ try {
   const facilitatorUrl = await listen(facilitatorServer);
   Object.assign(process.env, { NODE_ENV: "production", USE_OFF_API: "false", X402_PAY_TO: payTo,
     X402_FACILITATOR_URL: facilitatorUrl, X402_FACILITATOR_API_KEY: "", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "",
-    DATABASE_URL: "postgres://test@127.0.0.1/bazaar-test", DATABASE_SSL: "", RPC_URL: facilitatorUrl, OCR_API_KEY: "" });
+    DATABASE_URL: "postgres://test@127.0.0.1/bazaar-test", DATABASE_SSL: "", RPC_URL: facilitatorUrl, OCR_API_KEY: "", BOUNDLESS_API_KEY: "" });
   Pool.prototype.connect = (async () => ({ query, release() {} })) as never;
   Pool.prototype.query = query as never;
   const { createX402Middleware } = await import("../server/services/x402.js");

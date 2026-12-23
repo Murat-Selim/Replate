@@ -125,7 +125,7 @@ return 501 and are not published as working paid resources by this change.
 
 ## Server configuration
 
-`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`, `X402_PAY_TO`, `OCR_API_KEY` and the database
+`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`, `X402_PAY_TO`, `BOUNDLESS_API_KEY`, `OCR_API_KEY` and the database
 connection stay on the server. Keys are never part of Bazaar metadata. The public
 payment recipient address is expected to appear in the 402 payment challenge.
 
