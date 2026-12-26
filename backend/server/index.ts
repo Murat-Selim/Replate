@@ -14,6 +14,7 @@ import agentDiscoveryRouter from "./routes/agent-discovery.js";
 import mealRouter from "./routes/meal.js";
 import authRouter from "./routes/auth.js";
 import nutritionRouter from "./routes/nutrition.js";
+import cronRouter from "./routes/cron.js";
 import { getDatabaseStatus } from "./db.js";
 import { createX402Middleware } from "./services/x402.js";
 
@@ -92,6 +93,7 @@ app.use("/api/auth", authRouter);
 app.use("/api", nutritionRouter);
 app.use("/api/user", userRouter);
 app.use("/api/meta", metaRouter);
+app.use("/api/cron", cronRouter);
 
 // Start server - only if not running on Vercel
 if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {

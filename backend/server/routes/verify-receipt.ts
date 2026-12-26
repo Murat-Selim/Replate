@@ -6,6 +6,7 @@ import { submitReceiptToContract, calculateScores } from "../services/contract.j
 import { createLegacyReceiptHash, createReceiptHash, isReceiptHashUsed } from "../services/receipt-hash.js";
 import { assertCompleteReceipt, ReceiptDateError, ReceiptQualityError, assertRecentReceiptDate, findReceiptDate } from "../services/receipt-date.js";
 import { assertDatabaseConfigured, getDatabasePool } from "../db.js";
+import { deleteExpiredReceiptAnalyses } from "../services/receipt-staging.js";
 import { assertReliableReceiptAnalysis, ReceiptAnalysisError, type ReceiptAnalysis } from "../services/receipt-analysis.js";
 import { productSpendingCategory } from "../services/spending-categories.js";
 import { readReceiptImage, validateDoublewordImage, OCRPendingError } from "../services/receipt-reader.js";
@@ -190,7 +191,7 @@ router.post("/", async (req: Request, res: Response) => {
       recoveryJob = { token: randomUUID(), readerVersion: RECOVERY_READER_VERSION, imageDigest: imageDigest(imageBase64!), responseId: null,
         receiptDate, legacyReceiptHash, householdSize, daysCovered, startedAt: Date.now(), status: "starting" };
       assertDatabaseConfigured();
-      await getDatabasePool().query("DELETE FROM receipt_analysis_staging WHERE expires_at < NOW()");
+      await deleteExpiredReceiptAnalyses();
       const claim = await getDatabasePool().query(
         `INSERT INTO receipt_analysis_staging (receipt_hash, user_wallet, payload) VALUES ($1,$2,$3)
          ON CONFLICT (receipt_hash, user_wallet) DO UPDATE SET payload = EXCLUDED.payload
@@ -294,7 +295,7 @@ router.post("/", async (req: Request, res: Response) => {
         recoveryJob.verificationResponse = verificationResponse;
       }
       assertDatabaseConfigured();
-      await getDatabasePool().query("DELETE FROM receipt_analysis_staging WHERE expires_at < NOW()");
+      await deleteExpiredReceiptAnalyses();
       await getDatabasePool().query(
         `INSERT INTO receipt_analysis_staging (receipt_hash, user_wallet, payload)
          VALUES ($1,$2,$3)
